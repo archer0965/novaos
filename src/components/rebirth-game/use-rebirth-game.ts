@@ -945,7 +945,10 @@ export function useRebirthGame(input: {
     }
   }
 
-  async function summon(pool: GachaPoolId, count: 1 | 10) {
+  async function summon(
+    pool: GachaPoolId,
+    count: 1 | 10
+  ): Promise<SummonPullResult[] | null> {
     if (authenticated) {
       try {
         setActionPending(true);
@@ -982,14 +985,16 @@ export function useRebirthGame(input: {
             body: `${count === 10 ? "十連" : "單抽"}完成；保底 SSR ${data.result.pity_ssr_count}/${30}、UR ${data.result.pity_ur_count}/${90}`,
           })
         );
+        return pulls || null;
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "召喚失敗");
+        return null;
       } finally {
         setActionPending(false);
       }
-      return;
     }
 
+    let guestPulls: SummonPullResult[] | null = null;
     setSave((prev) => {
       if (!prev) return prev;
       const gacha = normalizeGachaState(
@@ -1015,6 +1020,7 @@ export function useRebirthGame(input: {
               : prev.state.beastAssets,
           gacha: { ...gacha, [pool]: batch.pool },
         };
+        guestPulls = batch.pulls;
         setLastPulls(batch.pulls);
         toast.success("本地召喚完成（登入後會合併圖鑑）");
         return { ...prev, state: nextState };
@@ -1023,6 +1029,7 @@ export function useRebirthGame(input: {
         return prev;
       }
     });
+    return guestPulls;
   }
 
   async function buy(

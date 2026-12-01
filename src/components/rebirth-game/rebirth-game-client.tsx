@@ -121,10 +121,8 @@ export function RebirthGameClient({
     onBreakthrough: () => void game.onBreakthrough(),
     onPrestige: () => void game.onPrestige(),
     onTalent: (track: TrackId) => void game.onTalent(track),
-    onSummon: (
-      pool: "ghost" | "beast",
-      count: 1 | 10
-    ) => void game.summon(pool, count),
+    onSummon: (pool: "ghost" | "beast", count: 1 | 10) =>
+      game.summon(pool, count),
     onCelebrate,
     embedded: true as const,
   };
@@ -151,7 +149,7 @@ export function RebirthGameClient({
         </div>
       ) : null}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-4">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 pb-20 sm:px-4 sm:py-4 sm:pb-24">
         {tab === "stage" ? (
           <GameStage
             realmStage={game.save.realmStage}

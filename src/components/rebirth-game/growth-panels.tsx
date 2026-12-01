@@ -100,7 +100,10 @@ export function GrowthPanels({
   onBreakthrough: () => void;
   onPrestige: () => void;
   onTalent: (track: TrackId) => void;
-  onSummon: (pool: GachaPoolId, count: 1 | 10) => void;
+  onSummon: (
+    pool: GachaPoolId,
+    count: 1 | 10
+  ) => void | Promise<SummonPullResult[] | null | void>;
   onCelebrate?: (
     kind: CelebrationKind,
     title: string,

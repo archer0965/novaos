@@ -30,13 +30,14 @@ export type GameTabId =
 const TABS: {
   id: GameTabId;
   label: string;
+  short: string;
   icon: typeof Swords;
 }[] = [
-  { id: "stage", label: "主舞台", icon: Swords },
-  { id: "growth", label: "養成", icon: LayoutGrid },
-  { id: "talent", label: "天賦", icon: Sparkles },
-  { id: "summon", label: "召喚", icon: Ghost },
-  { id: "board", label: "排行", icon: Trophy },
+  { id: "stage", label: "主舞台/打臉", short: "主舞台", icon: Swords },
+  { id: "growth", label: "三系養成", short: "養成", icon: LayoutGrid },
+  { id: "talent", label: "轉生天賦", short: "天賦", icon: Sparkles },
+  { id: "summon", label: "召喚抽卡", short: "召喚", icon: Ghost },
+  { id: "board", label: "排行榜", short: "排行", icon: Trophy },
 ];
 
 export function GameTopBar({
@@ -171,7 +172,8 @@ export function GameBottomTabs({
                   active ? "text-amber-300" : "text-white/40"
                 )}
               />
-              {item.label}
+              <span className="sm:hidden">{item.short}</span>
+              <span className="hidden sm:inline">{item.label}</span>
             </button>
           );
         })}
