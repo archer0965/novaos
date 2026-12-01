@@ -8,6 +8,8 @@ import {
   CelebrationFx,
   useCelebrationQueue,
 } from "@/components/rebirth-game/celebration-fx";
+import { GameArtImg } from "@/components/rebirth-game/art/game-art-img";
+import { GAME_BACKGROUNDS } from "@/components/rebirth-game/art/game-art";
 import {
   GameBottomTabs,
   GameTopBar,
@@ -17,6 +19,7 @@ import { GameStage } from "@/components/rebirth-game/game-stage";
 import { GrowthPanels } from "@/components/rebirth-game/growth-panels";
 import { LeaderboardPanel } from "@/components/rebirth-game/leaderboard-panel";
 import { RulesTermsModal } from "@/components/rebirth-game/rules-terms-modal";
+import { ScoreCardsStrip } from "@/components/rebirth-game/score-cards-strip";
 import { ShopModal } from "@/components/rebirth-game/shop-modal";
 import { useRebirthGame } from "@/components/rebirth-game/use-rebirth-game";
 import {
@@ -128,7 +131,15 @@ export function RebirthGameClient({
   };
 
   return (
-    <div className="marketing-site rebirth-shell flex min-h-[100dvh] flex-col text-slate-100">
+    <div className="marketing-site rebirth-shell relative flex min-h-[100dvh] flex-col text-slate-100">
+      <GameArtImg
+        src={GAME_BACKGROUNDS.main}
+        alt=""
+        className="pointer-events-none fixed inset-0 -z-10 h-full w-full"
+        imgClassName="object-cover"
+        fallback={<span className="fixed inset-0 -z-10 bg-[#090d16]" />}
+      />
+
       <GameTopBar
         save={game.save}
         totalRate={game.totalRate}
@@ -148,6 +159,10 @@ export function RebirthGameClient({
           </div>
         </div>
       ) : null}
+
+      <div className="mx-auto w-full max-w-6xl px-3 pt-2 sm:px-4">
+        <ScoreCardsStrip save={game.save} rates={game.rates} compact />
+      </div>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 pb-20 sm:px-4 sm:py-4 sm:pb-24">
         {tab === "stage" ? (
