@@ -8,7 +8,10 @@ import {
 import {
   encodeRebirthGameOrderField,
   isRebirthGameSku,
+  REBIRTH_GAME_API_PREFIX,
   REBIRTH_GAME_MODULE,
+  REBIRTH_GAME_PERMANENT_PATH,
+  rebirthGameLoginPath,
   resolveSkuAmount,
   skuDisplayName,
   ensureGameProfile,
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
         {
           error: "請先登入拓新雲端帳號後再購買遊戲商品。",
           code: "AUTH_REQUIRED",
-          loginPath: `/login?next=${encodeURIComponent("/rebirth-game")}`,
+          loginPath: rebirthGameLoginPath(),
         },
         { status: 401 }
       );
@@ -104,8 +107,8 @@ export async function POST(request: Request) {
       totalAmount: amount,
       tradeDesc: `NovaOS 重生短劇 ${name}`,
       itemName: `NovaOS Rebirth ${name} x1`,
-      returnURL: `${baseUrl}/api/rebirth-game/checkout/callback`,
-      clientBackURL: `${baseUrl}/rebirth-game?paid=pending&sku=${sku}`,
+      returnURL: `${baseUrl}${REBIRTH_GAME_API_PREFIX}/checkout/callback`,
+      clientBackURL: `${baseUrl}${REBIRTH_GAME_PERMANENT_PATH}?paid=pending&sku=${sku}`,
       customField1: user.id,
       customField2: orderField,
     });

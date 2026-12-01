@@ -48,7 +48,7 @@ export const HUB_MASTER_MENU: {
         match: "prefix" as const,
       })),
       {
-        href: "/rebirth-game",
+        href: "/rebirth-game", // REBIRTH_GAME_PERMANENT_PATH — do not rename
         label: "🎬 重生短劇放置遊戲",
         description: "掛機養成、境界突破與綠界小額商城",
         match: "prefix" as const,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { rebirthGameLoginPath } from "@/lib/rebirth-game";
 import {
   GameActionError,
   mergeGuestSaveToServer,
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
         {
           error: "請先登入以合併本地進度",
           code: "AUTH_REQUIRED",
-          loginPath: `/login?next=${encodeURIComponent("/rebirth-game")}`,
+          loginPath: rebirthGameLoginPath(),
         },
         { status: 401 }
       );

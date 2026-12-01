@@ -4,6 +4,7 @@ import {
   createDefaultGameState,
   ensureGameProfile,
   mapGameProfileRow,
+  rebirthGameLoginPath,
 } from "@/lib/rebirth-game";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -78,7 +79,7 @@ export async function PUT(request: Request) {
         {
           error: "請先登入",
           code: "AUTH_REQUIRED",
-          loginPath: `/login?next=${encodeURIComponent("/rebirth-game")}`,
+          loginPath: rebirthGameLoginPath(),
         },
         { status: 401 }
       );

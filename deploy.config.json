@@ -6,5 +6,10 @@
   "productionUrl": "https://paycheck.com.de",
   "productionHost": "paycheck.com.de",
   "legacyHosts": ["paycheck-tw.vercel.app", "www.paycheck.com.de"],
-  "notes": "PERMANENT production host is paycheck.com.de. All future production deploys MUST target this project and this URL. Do not create a new Vercel project. Do not change productionHost."
+  "permanentPaths": {
+    "rebirthGame": "/rebirth-game",
+    "rebirthGameUrl": "https://paycheck.com.de/rebirth-game",
+    "rebirthGameCheckoutCallback": "https://paycheck.com.de/api/rebirth-game/checkout/callback"
+  },
+  "notes": "PERMANENT production host is paycheck.com.de. All future production deploys MUST target this project and this URL. Do not create a new Vercel project. Do not change productionHost. Do not rename or redirect /rebirth-game — that path is a permanent public URL."
 }

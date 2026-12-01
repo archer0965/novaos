@@ -33,6 +33,7 @@ export const config = {
     "/admin/:path*",
     "/novashield/admin",
     "/novashield/admin/:path*",
+    // Permanent public path — must stay "/rebirth-game" (REBIRTH_GAME_PERMANENT_PATH)
     "/rebirth-game",
     "/rebirth-game/:path*",
     "/subkeeper",

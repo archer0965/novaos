@@ -18,6 +18,8 @@ import {
   listBreakthroughRequirements,
   productionRate,
   prestigeMultiplierFromPoints,
+  rebirthGameLoginPath,
+  REBIRTH_GAME_API_PREFIX,
   remainingFreeBoosts,
   resolveBuffMultiplier,
   realmTitle,
@@ -152,7 +154,7 @@ export function useRebirthGame(input: {
       action: ServerAction,
       extras?: { track?: TrackId; claimDouble?: boolean }
     ) => {
-      const res = await fetch("/api/rebirth-game/action", {
+      const res = await fetch(`${REBIRTH_GAME_API_PREFIX}/action`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -200,7 +202,7 @@ export function useRebirthGame(input: {
         // 先嘗試合併本地訪客進度（雲端全新才會匯入；否則伺服器權威）
         if (!mergeAttempted.current) {
           mergeAttempted.current = true;
-          const mergeRes = await fetch("/api/rebirth-game/merge", {
+          const mergeRes = await fetch(`${REBIRTH_GAME_API_PREFIX}/merge`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -231,7 +233,7 @@ export function useRebirthGame(input: {
           }
         }
 
-        const res = await fetch("/api/rebirth-game/profile");
+        const res = await fetch(`${REBIRTH_GAME_API_PREFIX}/profile`);
         const data = await res.json();
         if (data.authenticated && data.profile) {
           if (!cancelled) {
@@ -731,7 +733,7 @@ export function useRebirthGame(input: {
     setSyncing(true);
     try {
       // 重新拉取伺服器權威存檔；必要時再嘗試一次合併（已合併則伺服器為準）
-      const mergeRes = await fetch("/api/rebirth-game/merge", {
+      const mergeRes = await fetch(`${REBIRTH_GAME_API_PREFIX}/merge`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -768,13 +770,13 @@ export function useRebirthGame(input: {
   ) {
     if (!authenticated) {
       toast.message("購買商品請先登入母站帳號");
-      window.location.href = `/login?next=${encodeURIComponent("/rebirth-game")}`;
+      window.location.href = rebirthGameLoginPath();
       return;
     }
     setBuying(sku);
     try {
       if (sku === "daily_pack") {
-        const check = await fetch("/api/rebirth-game/action", {
+        const check = await fetch(`${REBIRTH_GAME_API_PREFIX}/action`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "check_daily_pack" }),
@@ -786,7 +788,7 @@ export function useRebirthGame(input: {
         }
       }
 
-      const res = await fetch("/api/rebirth-game/checkout", {
+      const res = await fetch(`${REBIRTH_GAME_API_PREFIX}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -805,9 +807,7 @@ export function useRebirthGame(input: {
       }
       const data = await res.json();
       if (res.status === 401) {
-        window.location.href =
-          data.loginPath ||
-          `/login?next=${encodeURIComponent("/rebirth-game")}`;
+        window.location.href = data.loginPath || rebirthGameLoginPath();
         return;
       }
       throw new Error(data.error || "無法建立付款");

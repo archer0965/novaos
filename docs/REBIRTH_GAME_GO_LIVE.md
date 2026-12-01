@@ -1,7 +1,9 @@
 # 重生短劇放置遊戲 — 上線核對清單
 
-正式站：`https://paycheck.com.de/rebirth-game`  
-綠界 ReturnURL：`https://paycheck.com.de/api/rebirth-game/checkout/callback`
+**永久網址（不得變更）：** `https://paycheck.com.de/rebirth-game`  
+**永久綠界 ReturnURL：** `https://paycheck.com.de/api/rebirth-game/checkout/callback`
+
+之後任何功能更新、重構、重新部署都只能改同路徑內容，禁止改路徑、禁止另開新網址、禁止 301／302 換址。常數鎖定於 `REBIRTH_GAME_PERMANENT_PATH` / `deploy.config.json` → `permanentPaths`。
 
 ## 1. 環境變數（Vercel Production）
 

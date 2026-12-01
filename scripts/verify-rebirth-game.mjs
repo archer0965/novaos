@@ -2,6 +2,10 @@
  * 重生短劇引擎／金流編碼驗收（無 DB）。Run: npm run verify:rebirth-game
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
@@ -120,5 +124,28 @@ assert(parseOrderField("dim:monthly") === null, "reject non-game field");
 assert(realmGate(2, 1, 1e6, 3) === true, "realm 2 pass");
 assert(realmGate(2, 0, 1e6, 3) === false, "realm 2 needs prestige");
 assert(realmGate(5, 40, 1e15, 30) === true, "realm 5 pass");
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const constants = readFileSync(
+  join(root, "src/lib/rebirth-game/constants.ts"),
+  "utf8"
+);
+assert(
+  /REBIRTH_GAME_PERMANENT_PATH = "\/rebirth-game"/.test(constants),
+  "permanent path must stay /rebirth-game"
+);
+const deploy = JSON.parse(
+  readFileSync(join(root, "deploy.config.json"), "utf8")
+);
+assert(deploy.productionHost === "paycheck.com.de", "host locked");
+assert(
+  deploy.permanentPaths?.rebirthGame === "/rebirth-game",
+  "deploy.config permanent path"
+);
+assert(
+  deploy.permanentPaths?.rebirthGameUrl ===
+    "https://paycheck.com.de/rebirth-game",
+  "deploy.config permanent URL"
+);
 
 console.log("verify-rebirth-game: OK");

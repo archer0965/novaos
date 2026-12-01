@@ -1,5 +1,21 @@
 /** 重生短劇放置遊戲 — 商品、境界與數值常數 */
 
+import { PRODUCTION_URL } from "@/lib/site";
+
+/**
+ * 永久公開路徑／網址 — 上線後不得變更。
+ * 任何更新、重構、重新部署都必須維持此路徑，僅允許同路徑內容演進。
+ * App Router 目錄 `src/app/rebirth-game` 與下方字串必須一致。
+ */
+export const REBIRTH_GAME_PERMANENT_PATH = "/rebirth-game" as const;
+export const REBIRTH_GAME_PERMANENT_URL =
+  `${PRODUCTION_URL}${REBIRTH_GAME_PERMANENT_PATH}` as const;
+export const REBIRTH_GAME_API_PREFIX = "/api/rebirth-game" as const;
+
+export function rebirthGameLoginPath(): string {
+  return `/login?next=${encodeURIComponent(REBIRTH_GAME_PERMANENT_PATH)}`;
+}
+
 export const REBIRTH_GAME_MODULE = "rebirth_game" as const;
 
 export type RebirthGameSku =

@@ -21,6 +21,13 @@ if [[ "${PRODUCTION_HOST}" != "paycheck.com.de" ]]; then
   exit 1
 fi
 
+REBIRTH_PATH="$(node -e "console.log(require('./deploy.config.json').permanentPaths?.rebirthGame || '')")"
+REBIRTH_URL="$(node -e "console.log(require('./deploy.config.json').permanentPaths?.rebirthGameUrl || '')")"
+if [[ "${REBIRTH_PATH}" != "/rebirth-game" || "${REBIRTH_URL}" != "https://paycheck.com.de/rebirth-game" ]]; then
+  echo "Refusing deploy: permanentPaths.rebirthGame must stay /rebirth-game on paycheck.com.de"
+  exit 1
+fi
+
 mkdir -p .vercel
 cat > .vercel/project.json <<EOF
 {"projectId":"${PROJECT_ID}","orgId":"${ORG_ID}","projectName":"${PROJECT_NAME}"}

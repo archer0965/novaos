@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   adFreeDaysRemaining,
   formatBigNumber,
+  rebirthGameLoginPath,
   totalAssets,
   type TrackId,
 } from "@/lib/rebirth-game";
@@ -31,7 +32,7 @@ export function StatusHud({
   onSync: () => void;
   onOpenShop: () => void;
 }) {
-  const loginHref = `/login?next=${encodeURIComponent("/rebirth-game")}`;
+  const loginHref = rebirthGameLoginPath();
   const adDays = adFreeDaysRemaining(save.adFreeExpiresAt);
   const scores = [
     {
