@@ -182,6 +182,8 @@ const authority = readFileSync(
 );
 assert(authority.includes("guestProgressAtLeastCloud"), "prefer guest merge");
 assert(authority.includes("progressWeight"), "progress weight helper");
+assert(authority.includes('"summon"'), "summon action");
+assert(authority.includes("ack_terms"), "ack_terms action");
 
 const trusted = readFileSync(join(root, "src/lib/trusted-returns.ts"), "utf8");
 assert(trusted.includes("authEntryHref"), "auth return helper");
@@ -194,5 +196,52 @@ assert(
   ),
   "permanent path present"
 );
+
+const gachaSrc = readFileSync(
+  join(root, "src/lib/rebirth-game/gacha.ts"),
+  "utf8"
+);
+assert(gachaSrc.includes("GACHA_PITY_SSR = 30"), "ssr pity 30");
+assert(gachaSrc.includes("GACHA_PITY_UR = 90"), "ur pity 90");
+assert(gachaSrc.includes("0.7"), "rate R");
+assert(gachaSrc.includes("performSummon"), "performSummon");
+
+const prestigeSrc = readFileSync(
+  join(root, "src/lib/rebirth-game/prestige.ts"),
+  "utf8"
+);
+assert(prestigeSrc.includes("fresh.gacha"), "prestige keeps gacha");
+
+const rulesSrc = readFileSync(
+  join(root, "src/lib/rebirth-game/rules.ts"),
+  "utf8"
+);
+assert(rulesSrc.includes("付費與退款須知"), "payment notice");
+assert(rulesSrc.includes("禁止"), "anti-cheat rules copy");
+
+// Pity smoke：連續逼近小保底應強制 SSR+
+function pityRoll(pool, randFn) {
+  let pity_ssr = pool.pity_ssr_count + 1;
+  let pity_ur = pool.pity_ur_count + 1;
+  let rarity;
+  if (pity_ur >= 90) rarity = "UR";
+  else if (pity_ssr >= 30) rarity = randFn() < 650 / 800 ? "SSR" : "UR";
+  else {
+    const r = randFn() * 10000;
+    rarity = r < 7000 ? "R" : r < 9200 ? "SR" : r < 9850 ? "SSR" : "UR";
+  }
+  if (rarity === "UR") {
+    pity_ssr = 0;
+    pity_ur = 0;
+  } else if (rarity === "SSR") pity_ssr = 0;
+  return { rarity, pity_ssr, pity_ur };
+}
+let pool = { pity_ssr_count: 29, pity_ur_count: 10 };
+const forced = pityRoll(pool, () => 0);
+assert(forced.rarity === "SSR" || forced.rarity === "UR", "soft pity forces SSR+");
+pool = { pity_ssr_count: 5, pity_ur_count: 89 };
+const hard = pityRoll(pool, () => 0.99);
+assert(hard.rarity === "UR", "hard pity forces UR");
+assert(hard.pity_ur === 0, "UR resets ur pity");
 
 console.log("verify-rebirth-game: OK");

@@ -9,10 +9,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { EventLogWall } from "@/components/rebirth-game/event-log-wall";
 import { GrowthPanels } from "@/components/rebirth-game/growth-panels";
 import { LeaderboardPanel } from "@/components/rebirth-game/leaderboard-panel";
+import { RulesTermsModal } from "@/components/rebirth-game/rules-terms-modal";
 import { ShopModal } from "@/components/rebirth-game/shop-modal";
 import { StatusHud } from "@/components/rebirth-game/status-hud";
 import { useRebirthGame } from "@/components/rebirth-game/use-rebirth-game";
 import { isAdFreeActive } from "@/lib/rebirth-game";
+import { Button } from "@/components/ui/button";
+import { ScrollText } from "lucide-react";
 
 export function RebirthGameClient({
   initialUserId,
@@ -84,16 +87,30 @@ export function RebirthGameClient({
           prestigePreview={game.prestigePreview}
           breakthroughList={game.breakthroughList}
           disabled={game.actionPending}
+          lastPulls={game.lastPulls}
           onUpgrade={(track) => void game.upgrade(track)}
           onBreakthrough={() => void game.onBreakthrough()}
           onPrestige={() => void game.onPrestige()}
           onTalent={(track) => void game.onTalent(track)}
+          onSummon={(pool, count) => void game.summon(pool, count)}
         />
 
         <LeaderboardPanel
           userId={game.userId}
           authenticated={game.authenticated}
         />
+
+        <div className="flex justify-center pb-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+            onClick={() => game.openRules(false)}
+          >
+            <ScrollText className="h-3.5 w-3.5" />
+            遊戲規則／服務條款／付費須知
+          </Button>
+        </div>
       </main>
 
       <div className="border-t border-white/10 bg-[#070d1c]">
@@ -106,7 +123,19 @@ export function RebirthGameClient({
         save={game.save}
         authenticated={game.authenticated}
         buying={game.buying}
+        termsAcked={game.termsAcked}
         onBuy={(sku, amount) => void game.buy(sku, amount)}
+        onOpenRules={() => game.openRules(true)}
+      />
+
+      <RulesTermsModal
+        open={game.rulesOpen}
+        onClose={() => {
+          game.setRulesOpen(false);
+          game.setRulesRequireAck(false);
+        }}
+        requireAck={game.rulesRequireAck}
+        onAck={() => void game.acknowledgeTerms()}
       />
     </div>
   );

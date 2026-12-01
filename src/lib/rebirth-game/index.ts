@@ -10,6 +10,8 @@ export * from "@/lib/rebirth-game/fulfillment";
 export * from "@/lib/rebirth-game/profile";
 export * from "@/lib/rebirth-game/talents";
 export * from "@/lib/rebirth-game/server-authority";
+export * from "@/lib/rebirth-game/gacha";
+export * from "@/lib/rebirth-game/rules";
 export {
   TAMPER_PAYLOAD_KEYS,
   assertAssetsWithinPhysics,

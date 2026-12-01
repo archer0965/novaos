@@ -28,10 +28,14 @@ const bodySchema = z
       "breakthrough",
       "talent",
       "trigger",
+      "summon",
+      "ack_terms",
       "check_daily_pack",
     ]),
     track: z.enum(["wealth", "ghost", "beast"]).optional(),
     claimDouble: z.boolean().optional(),
+    pool: z.enum(["ghost", "beast"]).optional(),
+    count: z.union([z.literal(1), z.literal(10)]).optional(),
   })
   .strict();
 
@@ -107,6 +111,8 @@ export async function POST(request: Request) {
       action: parsed.data.action,
       track: parsed.data.track,
       claimDouble: parsed.data.claimDouble,
+      pool: parsed.data.pool,
+      count: parsed.data.count,
       displayName:
         (user.user_metadata?.shop_name as string | undefined) ||
         user.email?.split("@")[0] ||

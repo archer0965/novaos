@@ -179,3 +179,8 @@ DROP TRIGGER IF EXISTS game_profiles_block_client_insert ON public.game_profiles
 CREATE TRIGGER game_profiles_block_client_insert
   BEFORE INSERT ON public.game_profiles
   FOR EACH ROW EXECUTE PROCEDURE public.game_profiles_block_client_insert();
+
+-- >>> 044 gacha / terms contract (JSONB in game_state)
+COMMENT ON COLUMN public.game_profiles.game_state IS
+  'JSONB：進度、gacha{pity_ssr_count,pity_ur_count,owned}、authority{termsAckedAt,...}；轉生保留 gacha';
+REVOKE INSERT, UPDATE, DELETE ON public.game_profiles FROM anon;

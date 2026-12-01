@@ -7,6 +7,13 @@
 
 資安稽核與防護細節見 `docs/REBIRTH_GAME_SECURITY.md`。
 
+## 抽卡／條款（044）
+
+1. ☐ `game_state.gacha` 含 `pity_ssr_count`／`pity_ur_count`／`owned`（轉生保留）
+2. ☐ 遊戲頁「召喚抽卡」可見小保底 30／大保底 90 與機率說明
+3. ☐ 首次進場與商城結帳前可開啟並確認「遊戲規則／服務條款／付費須知」
+4. ☐ 御鬼／御獸榜分數含圖鑑戰力（後端 `scoresFromState`）
+
 ## 1. 環境變數（Vercel Production）
 
 | 變數 | 用途 | 檢查 |

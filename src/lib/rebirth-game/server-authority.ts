@@ -52,6 +52,15 @@ import {
   assertAssetsWithinPhysics,
   logSecurityAnomaly,
 } from "@/lib/rebirth-game/security";
+import {
+  GACHA_SINGLE_COST,
+  GACHA_TEN_COST,
+  collectionPowerBreakdown,
+  createDefaultGachaState,
+  normalizeGachaState,
+  performSummon,
+  type GachaPoolId,
+} from "@/lib/rebirth-game/gacha";
 
 export type GameActionType =
   | "settle_offline"
@@ -61,6 +70,8 @@ export type GameActionType =
   | "breakthrough"
   | "talent"
   | "trigger"
+  | "summon"
+  | "ack_terms"
   | "check_daily_pack";
 
 export class GameActionError extends Error {
@@ -83,6 +94,7 @@ type AuthorityMeta = {
   actionSecondStartedAt?: string;
   actionCountInSecond?: number;
   guestMergedAt?: string | null;
+  termsAckedAt?: string | null;
 };
 
 function enforceActionThrottle(
@@ -158,10 +170,20 @@ async function rejectPhysicsOrThrow(input: {
 }
 
 function readMeta(state: RebirthGameState): AuthorityMeta {
-  const raw = (state as RebirthGameState & { authority?: AuthorityMeta })
-    .authority;
+  const raw = state.authority;
   if (!raw || typeof raw !== "object") return {};
-  return raw;
+  return {
+    lastActionAt: raw.lastActionAt,
+    lastTriggerAt: raw.lastTriggerAt,
+    triggerWindowStartedAt: raw.triggerWindowStartedAt,
+    triggerCountInWindow: raw.triggerCountInWindow,
+    guestMergedAt: raw.guestMergedAt,
+    termsAckedAt: raw.termsAckedAt,
+    actionWindowStartedAt: (raw as AuthorityMeta).actionWindowStartedAt,
+    actionCountInWindow: (raw as AuthorityMeta).actionCountInWindow,
+    actionSecondStartedAt: (raw as AuthorityMeta).actionSecondStartedAt,
+    actionCountInSecond: (raw as AuthorityMeta).actionCountInSecond,
+  };
 }
 
 function writeMeta(
@@ -175,11 +197,16 @@ function writeMeta(
 }
 
 function scoresFromState(state: RebirthGameState) {
+  const gacha = normalizeGachaState(state.gacha ?? createDefaultGachaState());
+  const power = collectionPowerBreakdown(gacha);
+  const wealth = clampNonNegative(state.wealthAssets);
+  const ghost = clampNonNegative(state.ghostAssets) + power.ghost;
+  const beast = clampNonNegative(state.beastAssets) + power.beast;
   return {
-    wealth_score: clampNonNegative(state.wealthAssets),
-    ghost_score: clampNonNegative(state.ghostAssets),
-    beast_score: clampNonNegative(state.beastAssets),
-    total_score: totalAssets(state),
+    wealth_score: wealth,
+    ghost_score: ghost,
+    beast_score: beast,
+    total_score: wealth + ghost + beast,
   };
 }
 
@@ -303,6 +330,10 @@ export async function applyServerGameAction(input: {
   action: GameActionType;
   track?: TrackId;
   claimDouble?: boolean;
+  /** summon：ghost | beast */
+  pool?: GachaPoolId;
+  /** summon：1 | 10 */
+  count?: 1 | 10;
   displayName?: string | null;
 }): Promise<{ profile: GameProfileRow; result: Record<string, unknown> }> {
   const now = new Date();
@@ -323,12 +354,30 @@ export async function applyServerGameAction(input: {
   const meta = readMeta(state);
   const result: Record<string, unknown> = {};
 
-  // 讀取類動作不佔寫入節流額度
-  if (input.action !== "check_daily_pack") {
+  // 讀取／確認類動作不佔寫入節流額度
+  if (input.action !== "check_daily_pack" && input.action !== "ack_terms") {
     enforceActionThrottle(meta, now);
   }
 
   switch (input.action) {
+    case "ack_terms": {
+      meta.termsAckedAt = now.toISOString();
+      state = writeMeta(state, meta);
+      const savedAck = await persistAuthoritativeProfile({
+        userId: input.userId,
+        profile: {
+          ...profileBundle(existing),
+          game_state: state,
+        },
+        expectedUpdatedAt: existing.updated_at,
+        action: "ack_terms",
+        meta: { termsAckedAt: meta.termsAckedAt },
+      });
+      return {
+        profile: savedAck,
+        result: { termsAckedAt: meta.termsAckedAt },
+      };
+    }
     case "check_daily_pack": {
       const check = checkDailyPackEligibility(
         { ...existing, game_state: state },
@@ -553,6 +602,61 @@ export async function applyServerGameAction(input: {
       result.gainedTotal = burst;
       break;
     }
+    case "summon": {
+      const poolId = input.pool;
+      if (poolId !== "ghost" && poolId !== "beast") {
+        throw new GameActionError("無效的召喚池", "BAD_POOL");
+      }
+      const count = input.count === 10 ? 10 : 1;
+      const cost = count === 10 ? GACHA_TEN_COST : GACHA_SINGLE_COST;
+      const assets =
+        poolId === "ghost" ? state.ghostAssets : state.beastAssets;
+      if (assets + 1e-9 < cost) {
+        throw new GameActionError(
+          poolId === "ghost"
+            ? "御鬼戰力資產不足，無法召喚"
+            : "御獸評分資產不足，無法召喚",
+          "INSUFFICIENT_ASSETS"
+        );
+      }
+      const gacha = normalizeGachaState(
+        state.gacha ?? createDefaultGachaState()
+      );
+      const summoned = performSummon({
+        poolId,
+        count,
+        gacha,
+      });
+      if (poolId === "ghost") {
+        state = { ...state, ghostAssets: state.ghostAssets - cost };
+      } else {
+        state = { ...state, beastAssets: state.beastAssets - cost };
+      }
+      state = {
+        ...state,
+        gacha: {
+          ...gacha,
+          [poolId]: summoned.pool,
+        },
+      };
+      result.pool = poolId;
+      result.count = count;
+      result.cost = cost;
+      result.pity_ssr_count = summoned.pity_ssr_count;
+      result.pity_ur_count = summoned.pity_ur_count;
+      result.untilSsr = summoned.untilSsr;
+      result.untilUr = summoned.untilUr;
+      result.pulls = summoned.pulls.map((p) => ({
+        id: p.unit.id,
+        name: p.unit.name,
+        rarity: p.rarity,
+        stars: p.newStars,
+        isNew: p.isNew,
+        pityForced: p.pityForced,
+      }));
+      result.collectionPower = collectionPowerBreakdown(state.gacha!);
+      break;
+    }
     default:
       throw new GameActionError("未知動作", "BAD_ACTION");
   }
@@ -717,6 +821,8 @@ function clampImportedLocal(input: {
   state.dailyPackResetDate = taipeiDateString(input.now);
   state.lastPrestigeAt = null;
   state.seasonPassBoosts = 0; // 付費資源只認雲端
+  // 圖鑑／保底可從訪客匯入（已 normalize）
+  state.gacha = normalizeGachaState(state.gacha ?? createDefaultGachaState());
 
   const realmStage = Math.min(
     5,

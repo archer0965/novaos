@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2, ScrollText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { REBIRTH_GAME_PRODUCTS } from "@/lib/rebirth-game";
 import type { LocalSave } from "@/components/rebirth-game/types";
@@ -12,26 +12,43 @@ export function ShopModal({
   save,
   authenticated,
   buying,
+  termsAcked,
   onBuy,
+  onOpenRules,
 }: {
   open: boolean;
   onClose: () => void;
   save: LocalSave;
   authenticated: boolean;
   buying: string | null;
+  termsAcked: boolean;
   onBuy: (
     sku: "ad_free_monthly" | "season_pass" | "daily_pack",
     amount?: number
   ) => void;
+  onOpenRules: () => void;
 }) {
   const [dailyAmount, setDailyAmount] = useState<number>(
     REBIRTH_GAME_PRODUCTS.daily_pack.defaultAmount
   );
+  const [checkoutAck, setCheckoutAck] = useState(false);
   if (!open) return null;
 
   const dailySoldOut =
     save.state.dailyPackPurchases >=
     REBIRTH_GAME_PRODUCTS.daily_pack.dailyLimit;
+  const canCheckout = termsAcked || checkoutAck;
+
+  function guardBuy(
+    sku: "ad_free_monthly" | "season_pass" | "daily_pack",
+    amount?: number
+  ) {
+    if (!termsAcked && !checkoutAck) {
+      onOpenRules();
+      return;
+    }
+    onBuy(sku, amount);
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -73,12 +90,39 @@ export function ShopModal({
           </p>
         ) : null}
 
+        <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm text-white/70">
+          <button
+            type="button"
+            onClick={onOpenRules}
+            className="inline-flex items-center gap-1.5 text-sky-300 hover:underline"
+          >
+            <ScrollText className="h-3.5 w-3.5" />
+            查看遊戲規則／服務條款／付費與退款須知
+          </button>
+          {!termsAcked ? (
+            <label className="mt-2 flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1 accent-amber-400"
+                checked={checkoutAck}
+                onChange={(e) => setCheckoutAck(e.target.checked)}
+              />
+              <span>
+                結帳前確認：我了解數位商品（月卡／通行證／每日包）原則上不退款，並同意相關條款。
+              </span>
+            </label>
+          ) : (
+            <p className="mt-2 text-xs text-emerald-300/90">已確認條款，可進行綠界付款。</p>
+          )}
+        </div>
+
         <div className="mt-4 space-y-3">
           <ShopItem
             title={`$${REBIRTH_GAME_PRODUCTS.ad_free_monthly.amount}/月 免廣告特權月卡`}
-            blurb={REBIRTH_GAME_PRODUCTS.ad_free_monthly.blurb}
+            blurb={`${REBIRTH_GAME_PRODUCTS.ad_free_monthly.blurb}（效期 ${REBIRTH_GAME_PRODUCTS.ad_free_monthly.days} 天）`}
             loading={buying === "ad_free_monthly"}
-            onBuy={() => onBuy("ad_free_monthly")}
+            disabled={!canCheckout}
+            onBuy={() => guardBuy("ad_free_monthly")}
           />
           <ShopItem
             title={`$${REBIRTH_GAME_PRODUCTS.season_pass.amount}/賽季 萬界通行證`}
@@ -88,7 +132,8 @@ export function ShopModal({
                 : REBIRTH_GAME_PRODUCTS.season_pass.blurb
             }
             loading={buying === "season_pass"}
-            onBuy={() => onBuy("season_pass")}
+            disabled={!canCheckout}
+            onBuy={() => guardBuy("season_pass")}
           />
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -122,8 +167,8 @@ export function ShopModal({
                 </label>
                 <Button
                   className="mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
-                  disabled={buying === "daily_pack"}
-                  onClick={() => onBuy("daily_pack", dailyAmount)}
+                  disabled={buying === "daily_pack" || !canCheckout}
+                  onClick={() => guardBuy("daily_pack", dailyAmount)}
                 >
                   {buying === "daily_pack" ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -143,11 +188,13 @@ function ShopItem({
   title,
   blurb,
   loading,
+  disabled,
   onBuy,
 }: {
   title: string;
   blurb: string;
   loading: boolean;
+  disabled?: boolean;
   onBuy: () => void;
 }) {
   return (
@@ -156,7 +203,7 @@ function ShopItem({
       <p className="mt-1 text-xs text-white/55">{blurb}</p>
       <Button
         className="mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
-        disabled={loading}
+        disabled={loading || disabled}
         onClick={onBuy}
       >
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

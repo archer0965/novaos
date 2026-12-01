@@ -10,6 +10,10 @@ import {
   sanitizeNumber,
 } from "@/lib/rebirth-game/bignum";
 import {
+  createDefaultGachaState,
+  normalizeGachaState,
+} from "@/lib/rebirth-game/gacha";
+import {
   createDefaultGameState,
   normalizeTalentLevels,
   totalAssets,
@@ -120,6 +124,16 @@ export function applyPrestige(input: {
   fresh.dailyPackPurchases = input.state.dailyPackPurchases;
   fresh.dailyPackResetDate = input.state.dailyPackResetDate;
   fresh.lastPrestigeAt = now.toISOString();
+  // 抽卡圖鑑／保底計數轉生保留
+  fresh.gacha = normalizeGachaState(
+    input.state.gacha ?? createDefaultGachaState()
+  );
+  if (input.state.authority?.termsAckedAt) {
+    fresh.authority = {
+      ...(fresh.authority || {}),
+      termsAckedAt: input.state.authority.termsAckedAt,
+    };
+  }
 
   return {
     state: fresh,

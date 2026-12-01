@@ -4,6 +4,11 @@ import {
   type TrackId,
 } from "@/lib/rebirth-game/constants";
 import { clampNonNegative, sanitizeNumber } from "@/lib/rebirth-game/bignum";
+import {
+  createDefaultGachaState,
+  normalizeGachaState,
+  type GachaState,
+} from "@/lib/rebirth-game/gacha";
 
 export type TalentLevels = {
   wealth: number;
@@ -33,6 +38,11 @@ export type RebirthGameState = {
   seasonPassBoosts: number;
   /** 上次轉生時間 ISO */
   lastPrestigeAt: string | null;
+  /**
+   * 御鬼／御獸召喚圖鑑與保底計數（轉生保留）
+   * pity_ssr_count / pity_ur_count 存在各 pool 內
+   */
+  gacha?: GachaState;
   /** 伺服器權威中繼資料（節流、合併標記） */
   authority?: {
     lastActionAt?: string;
@@ -40,6 +50,8 @@ export type RebirthGameState = {
     triggerWindowStartedAt?: string;
     triggerCountInWindow?: number;
     guestMergedAt?: string | null;
+    /** 已確認遊戲規則／付費須知 */
+    termsAckedAt?: string | null;
   };
 };
 
@@ -71,6 +83,7 @@ export function createDefaultGameState(
     breakthroughMaterials: 0,
     seasonPassBoosts: 0,
     lastPrestigeAt: null,
+    gacha: createDefaultGachaState(),
   };
 }
 
@@ -155,6 +168,10 @@ export function normalizeGameState(
             typeof authorityRaw.guestMergedAt === "string"
               ? authorityRaw.guestMergedAt
               : null,
+          termsAckedAt:
+            typeof authorityRaw.termsAckedAt === "string"
+              ? authorityRaw.termsAckedAt
+              : null,
         }
       : undefined;
 
@@ -183,6 +200,7 @@ export function normalizeGameState(
     ),
     lastPrestigeAt:
       typeof obj.lastPrestigeAt === "string" ? obj.lastPrestigeAt : null,
+    gacha: normalizeGachaState(obj.gacha ?? defaults.gacha),
     ...(authority ? { authority } : {}),
   };
 }

@@ -14,6 +14,8 @@ import {
   type TrackId,
 } from "@/lib/rebirth-game";
 import type { LocalSave } from "@/components/rebirth-game/types";
+import { SummonPanel } from "@/components/rebirth-game/summon-panel";
+import type { GachaPoolId, SummonPullResult } from "@/lib/rebirth-game";
 
 export function GrowthPanels({
   save,
@@ -22,10 +24,12 @@ export function GrowthPanels({
   prestigePreview,
   breakthroughList,
   disabled,
+  lastPulls,
   onUpgrade,
   onBreakthrough,
   onPrestige,
   onTalent,
+  onSummon,
 }: {
   save: LocalSave;
   rates: Record<TrackId, number> | null;
@@ -42,10 +46,12 @@ export function GrowthPanels({
   } | null;
   breakthroughList: BreakthroughRequirement[];
   disabled?: boolean;
+  lastPulls?: SummonPullResult[] | null;
   onUpgrade: (track: TrackId) => void;
   onBreakthrough: () => void;
   onPrestige: () => void;
   onTalent: (track: TrackId) => void;
+  onSummon: (pool: GachaPoolId, count: 1 | 10) => void;
 }) {
   const levels = levelsMap(save.state);
   const nextReq =
@@ -64,6 +70,9 @@ export function GrowthPanels({
           </TabsTrigger>
           <TabsTrigger value="talent" className="data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950">
             轉生天賦樹
+          </TabsTrigger>
+          <TabsTrigger value="summon" className="data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950">
+            召喚抽卡
           </TabsTrigger>
         </TabsList>
 
@@ -205,6 +214,15 @@ export function GrowthPanels({
               );
             })}
           </div>
+        </TabsContent>
+
+        <TabsContent value="summon" className="mt-0">
+          <SummonPanel
+            save={save}
+            pending={disabled}
+            lastPulls={lastPulls}
+            onSummon={onSummon}
+          />
         </TabsContent>
       </Tabs>
     </section>

@@ -30,8 +30,15 @@ import {
   TRACK_IDS,
   TRACK_LABELS,
   TRIGGER_BURST_SECONDS,
+  createDefaultGachaState,
+  hasLocalTermsAck,
+  normalizeGachaState,
+  performSummon,
+  setLocalTermsAck,
   upgradeCost,
+  type GachaPoolId,
   type GameProfileRow,
+  type SummonPullResult,
   type TrackId,
 } from "@/lib/rebirth-game";
 import {
@@ -101,7 +108,9 @@ type ServerAction =
   | "prestige"
   | "breakthrough"
   | "talent"
-  | "trigger";
+  | "trigger"
+  | "summon"
+  | "ack_terms";
 
 export function useRebirthGame(input: {
   initialUserId: string | null;
@@ -114,10 +123,15 @@ export function useRebirthGame(input: {
   const [syncing, setSyncing] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rulesRequireAck, setRulesRequireAck] = useState(false);
+  const [termsAcked, setTermsAcked] = useState(false);
+  const [lastPulls, setLastPulls] = useState<SummonPullResult[] | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const settledOnce = useRef(false);
   const triggerLock = useRef(false);
   const mergeAttempted = useRef(false);
+  const termsPrompted = useRef(false);
 
   const pushEvent = useCallback((event: DramaEvent) => {
     setEvents((prev) => [event, ...prev].slice(0, 40));
@@ -146,6 +160,9 @@ export function useRebirthGame(input: {
       const next = profileToSave(profile, fallbackName);
       setSave(next);
       persistGuestSave(next);
+      if (next.state.authority?.termsAckedAt || hasLocalTermsAck()) {
+        setTermsAcked(true);
+      }
       return next;
     },
     []
@@ -169,7 +186,12 @@ export function useRebirthGame(input: {
   const runServerAction = useCallback(
     async (
       action: ServerAction,
-      extras?: { track?: TrackId; claimDouble?: boolean }
+      extras?: {
+        track?: TrackId;
+        claimDouble?: boolean;
+        pool?: GachaPoolId;
+        count?: 1 | 10;
+      }
     ) => {
       const res = await fetch(`${REBIRTH_GAME_API_PREFIX}/action`, {
         method: "POST",
@@ -178,6 +200,8 @@ export function useRebirthGame(input: {
           action,
           track: extras?.track,
           claimDouble: extras?.claimDouble,
+          pool: extras?.pool,
+          count: extras?.count,
         }),
       });
       const data = await res.json();
@@ -310,6 +334,19 @@ export function useRebirthGame(input: {
     if (!save) return;
     // 訪客：本地＋備份持久化。登入後仍鏡像伺服器存檔，方便離線顯示
     persistGuestSave(save);
+  }, [save]);
+
+  useEffect(() => {
+    if (!save || termsPrompted.current) return;
+    const serverAck = Boolean(save.state.authority?.termsAckedAt);
+    const localAck = hasLocalTermsAck();
+    const acked = serverAck || localAck;
+    setTermsAcked(acked);
+    termsPrompted.current = true;
+    if (!acked) {
+      setRulesRequireAck(true);
+      setRulesOpen(true);
+    }
   }, [save]);
 
   const settleOfflineLocal = useCallback(
@@ -805,10 +842,124 @@ export function useRebirthGame(input: {
     }
   }
 
+  async function acknowledgeTerms() {
+    const iso = new Date().toISOString();
+    setLocalTermsAck(iso);
+    setTermsAcked(true);
+    setRulesRequireAck(false);
+    if (!authenticated) {
+      setSave((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          state: {
+            ...prev.state,
+            authority: {
+              ...(prev.state.authority || {}),
+              termsAckedAt: iso,
+            },
+          },
+        };
+      });
+      return;
+    }
+    try {
+      await runServerAction("ack_terms");
+    } catch {
+      /* local ack 已寫入；伺服器失敗可稍後再試 */
+    }
+  }
+
+  async function summon(pool: GachaPoolId, count: 1 | 10) {
+    if (authenticated) {
+      try {
+        setActionPending(true);
+        const data = await runServerAction("summon", { pool, count });
+        const pulls = (data.result.pulls as Array<Record<string, unknown>> | undefined)?.map(
+          (p) =>
+            ({
+              unit: {
+                id: String(p.id),
+                pool,
+                rarity: p.rarity as SummonPullResult["rarity"],
+                name: String(p.name),
+                blurb: "",
+              },
+              rarity: p.rarity as SummonPullResult["rarity"],
+              newStars: Number(p.stars) || 1,
+              isNew: Boolean(p.isNew),
+              pityForced: (p.pityForced as SummonPullResult["pityForced"]) || "none",
+            }) satisfies SummonPullResult
+        );
+        setLastPulls(pulls || null);
+        const ur = pulls?.filter((p) => p.rarity === "UR").length || 0;
+        const ssr = pulls?.filter((p) => p.rarity === "SSR").length || 0;
+        toast.success(
+          ur > 0
+            ? `召喚完成：UR ×${ur}`
+            : ssr > 0
+              ? `召喚完成：SSR ×${ssr}`
+              : "召喚完成"
+        );
+        pushEvent(
+          createDramaEvent("system", {
+            title: pool === "ghost" ? "御鬼召喚" : "御獸召喚",
+            body: `${count === 10 ? "十連" : "單抽"}完成；保底 SSR ${data.result.pity_ssr_count}/${30}、UR ${data.result.pity_ur_count}/${90}`,
+          })
+        );
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "召喚失敗");
+      } finally {
+        setActionPending(false);
+      }
+      return;
+    }
+
+    setSave((prev) => {
+      if (!prev) return prev;
+      const gacha = normalizeGachaState(
+        prev.state.gacha ?? createDefaultGachaState()
+      );
+      try {
+        const batch = performSummon({ poolId: pool, count, gacha });
+        const assets =
+          pool === "ghost" ? prev.state.ghostAssets : prev.state.beastAssets;
+        if (assets < batch.cost) {
+          toast.error("資產不足，無法召喚");
+          return prev;
+        }
+        const nextState = {
+          ...prev.state,
+          ghostAssets:
+            pool === "ghost"
+              ? prev.state.ghostAssets - batch.cost
+              : prev.state.ghostAssets,
+          beastAssets:
+            pool === "beast"
+              ? prev.state.beastAssets - batch.cost
+              : prev.state.beastAssets,
+          gacha: { ...gacha, [pool]: batch.pool },
+        };
+        setLastPulls(batch.pulls);
+        toast.success("本地召喚完成（登入後會合併圖鑑）");
+        return { ...prev, state: nextState };
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "召喚失敗");
+        return prev;
+      }
+    });
+  }
+
   async function buy(
     sku: "ad_free_monthly" | "season_pass" | "daily_pack",
     amount?: number
   ) {
+    if (!termsAcked && !hasLocalTermsAck()) {
+      setRulesRequireAck(true);
+      setRulesOpen(true);
+      toast.message("請先確認遊戲規則與付費須知");
+      return;
+    }
     if (!authenticated) {
       toast.message("購買商品請先登入母站帳號");
       goToLogin();
@@ -889,5 +1040,17 @@ export function useRebirthGame(input: {
     settleOffline,
     flushGuestProgress,
     goToLogin,
+    summon,
+    lastPulls,
+    rulesOpen,
+    setRulesOpen,
+    rulesRequireAck,
+    setRulesRequireAck,
+    termsAcked,
+    acknowledgeTerms,
+    openRules: (requireAck = false) => {
+      setRulesRequireAck(requireAck);
+      setRulesOpen(true);
+    },
   };
 }
