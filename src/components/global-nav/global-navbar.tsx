@@ -27,7 +27,7 @@ export type GlobalNavbarProps = {
 };
 
 const QUICK_DESKTOP: {
-  id: NovaModuleId | "home" | "hub" | "subkeeper" | "rebirth_game";
+  id: NovaModuleId | "home" | "hub" | "subkeeper" | "rebirth_game" | "calcboom";
   href: string;
   label: string;
 }[] = [
@@ -47,6 +47,11 @@ const QUICK_DESKTOP: {
     id: "pass",
     href: NOVA_MODULES.pass.href,
     label: NOVA_MODULES.pass.name,
+  },
+  {
+    id: "calcboom",
+    href: "/calcboom",
+    label: "算爆它",
   },
   {
     id: "rebirth_game",
@@ -123,20 +128,24 @@ export function GlobalNavbar({
                         ? pathname === "/dashboard"
                         : item.id === "rebirth_game"
                           ? pathname.startsWith("/rebirth-game")
-                          : item.id === "subkeeper"
-                            ? false
-                            : mode === item.id;
+                          : item.id === "calcboom"
+                            ? pathname.startsWith("/calcboom")
+                            : item.id === "subkeeper"
+                              ? false
+                              : mode === item.id;
                   const free =
                     item.id === "home" ||
                     item.id === "hub" ||
                     item.id === "subkeeper" ||
                     item.id === "rebirth_game" ||
+                    item.id === "calcboom" ||
                     isFreeModule(item.id as NovaModuleId);
                   const locked =
                     item.id !== "home" &&
                     item.id !== "hub" &&
                     item.id !== "subkeeper" &&
                     item.id !== "rebirth_game" &&
+                    item.id !== "calcboom" &&
                     !free &&
                     !unlocked.has(item.id as NovaModuleId);
                   const external = item.id === "subkeeper";
@@ -161,18 +170,21 @@ export function GlobalNavbar({
                             ? "對帳與營運總控台"
                             : item.id === "rebirth_game"
                               ? "重生短劇放置遊戲"
-                              : item.id === "subkeeper"
-                                ? "開啟訂閱管家（獨立站）"
-                                : isFreeModule(item.id as NovaModuleId)
-                                  ? "帳號中心・免費"
-                                  : locked
-                                    ? "尚未啟用 — 免費試用"
-                                    : undefined
+                              : item.id === "calcboom"
+                                ? "CalcBoom 算爆它"
+                                : item.id === "subkeeper"
+                                  ? "開啟訂閱管家（獨立站）"
+                                  : isFreeModule(item.id as NovaModuleId)
+                                    ? "帳號中心・免費"
+                                    : locked
+                                      ? "尚未啟用 — 免費試用"
+                                      : undefined
                       }
                     >
                       {item.label}
                       {item.id === "subkeeper" ||
                       item.id === "rebirth_game" ||
+                      item.id === "calcboom" ||
                       isFreeModule(item.id as NovaModuleId) ? (
                         <span className="text-[9px] opacity-80">免費</span>
                       ) : locked ? (

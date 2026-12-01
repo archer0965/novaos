@@ -8,7 +8,8 @@ export type ProductCard = {
     | "novashield"
     | "dimension"
     | "subkeeper"
-    | "rebirth_game";
+    | "rebirth_game"
+    | "calcboom";
   name: string;
   nameEn: string;
   tagline: string;
@@ -136,6 +137,25 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
     external: false,
     badge: "主站模組",
     accent: "rose",
+  },
+  {
+    id: "calcboom",
+    name: "CalcBoom 算爆它",
+    nameEn: "CalcBoom",
+    tagline: "社交算帳與避坑神算：網購代購、副業時薪、訂閱隱形成本",
+    audience: "代購黨、副業接案者、訂閱成癮的 Threads／IG 用戶",
+    highlights: [
+      "三組即時算帳引擎＋評級避坑提醒",
+      "Threads 4:5 爆款圖卡一鍵下載",
+      "脆風文案一鍵複製",
+      "NT$49 走 NovaOS 統一綠界解鎖進階分析與雲端歷史",
+    ],
+    advantage: "把「算完就想分享」做成獲客漏斗，金流與帳號完全接回母站",
+    ctaLabel: "打開算爆它",
+    href: "/calcboom",
+    external: false,
+    badge: "主站模組",
+    accent: "amber",
   },
 ];
 

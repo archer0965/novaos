@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { CalcBoomApp } from "@/components/calculators/CalcBoomApp";
+import { NovaOSHeader } from "@/components/novaos/NovaOSHeader";
+import { SiteFooter } from "@/components/site-footer";
+import { CALCBOOM_BASE_PATH, CALCBOOM_PRODUCT } from "@/lib/calcboom/constants";
+import { PRODUCTION_URL } from "@/lib/site";
+
+export const dynamic = "force-dynamic";
+
+const PAGE_TITLE = `${CALCBOOM_PRODUCT.name}｜社交算帳與避坑神算`;
+const PAGE_DESC = CALCBOOM_PRODUCT.blurb;
+
+export const metadata: Metadata = {
+  title: PAGE_TITLE,
+  description: PAGE_DESC,
+  alternates: { canonical: CALCBOOM_BASE_PATH },
+  openGraph: {
+    type: "website",
+    locale: "zh_TW",
+    url: `${PRODUCTION_URL}${CALCBOOM_BASE_PATH}`,
+    siteName: "拓新雲端 NovaOS",
+    title: PAGE_TITLE,
+    description: PAGE_DESC,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: PAGE_TITLE,
+    description: PAGE_DESC,
+  },
+  keywords: [
+    "CalcBoom",
+    "算爆它",
+    "代購划算",
+    "真實時薪",
+    "訂閱成本",
+    "Threads 圖卡",
+    "NovaOS",
+  ],
+};
+
+export default function CalcBoomPage() {
+  return (
+    <div className="marketing-site min-h-screen bg-[#05070f] text-slate-50">
+      <NovaOSHeader activeApp="calcboom" variant="calcboom" showAuthLinks />
+      <main>
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-6xl px-4 py-16 text-slate-400">
+              載入算爆它…
+            </div>
+          }
+        >
+          <CalcBoomApp />
+        </Suspense>
+      </main>
+      <div className="border-t border-white/10 bg-[#05070f]">
+        <SiteFooter />
+      </div>
+    </div>
+  );
+}

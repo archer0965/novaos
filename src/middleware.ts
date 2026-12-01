@@ -36,6 +36,8 @@ export const config = {
     // Permanent public path — must stay "/rebirth-game" (REBIRTH_GAME_PERMANENT_PATH)
     "/rebirth-game",
     "/rebirth-game/:path*",
+    "/calcboom",
+    "/calcboom/:path*",
     "/subkeeper",
     "/login",
     "/signup",

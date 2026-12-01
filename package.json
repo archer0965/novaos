@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "audit:sites": "node scripts/audit-sites.js",
     "verify:rebirth-game": "node scripts/verify-rebirth-game.mjs",
     "generate:game-images": "node scripts/generate-game-images.mjs",
@@ -29,6 +31,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^1.56.0",
     "next": "14.2.35",
     "next-themes": "^0.4.6",
@@ -52,6 +55,7 @@
     "postcss": "^8",
     "serwist": "^9.5.15",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

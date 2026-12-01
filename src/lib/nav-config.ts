@@ -53,6 +53,12 @@ export const HUB_MASTER_MENU: {
         description: "掛機養成、境界突破與綠界小額商城",
         match: "prefix" as const,
       },
+      {
+        href: "/calcboom",
+        label: "💥 CalcBoom 算爆它",
+        description: "社交算帳與避坑神算｜網購／副業／訂閱",
+        match: "prefix" as const,
+      },
     ],
   },
   {

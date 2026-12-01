@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { Loader2, Lock, X } from "lucide-react";
+import { CALCBOOM_BASE_PATH, CALCBOOM_UNLOCK_PRICE } from "@/lib/calcboom/constants";
+import { Button } from "@/components/ui/button";
+
+export function UnlockModal({
+  open,
+  onClose,
+  authenticated,
+  loading,
+  onLogin,
+  onPay,
+}: {
+  open: boolean;
+  onClose: () => void;
+  authenticated: boolean;
+  loading: boolean;
+  onLogin: () => void;
+  onPay: () => void;
+}) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center">
+      <button
+        type="button"
+        className="absolute inset-0 cursor-default"
+        aria-label="關閉"
+        onClick={onClose}
+      />
+      <div className="relative w-full max-w-md rounded-3xl border border-white/10 bg-[#0c1424] p-5 shadow-2xl">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-3 top-3 rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white"
+          aria-label="關閉視窗"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
+            <Lock className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-white">完整解鎖避坑分析</p>
+            <p className="text-sm text-slate-400">
+              NovaOS 統一登入／綠界付款
+            </p>
+          </div>
+        </div>
+
+        <ul className="mt-4 space-y-2 text-sm text-slate-300">
+          <li>・解鎖全部 3 條避坑提醒</li>
+          <li>・儲存算帳歷史到雲端</li>
+          <li>・一次買斷 NT${CALCBOOM_UNLOCK_PRICE}，終身使用</li>
+        </ul>
+
+        <div className="mt-5 grid gap-2">
+          {!authenticated ? (
+            <Button
+              type="button"
+              onClick={onLogin}
+              className="h-11 bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+            >
+              使用 NovaOS 帳號登入
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled={loading}
+              onClick={onPay}
+              className="h-11 bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+            >
+              {loading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : null}
+              NT${CALCBOOM_UNLOCK_PRICE} 完整解鎖
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-slate-300 hover:bg-white/5 hover:text-white"
+            onClick={onClose}
+          >
+            先繼續免費試算
+          </Button>
+        </div>
+
+        <p className="mt-3 text-center text-[11px] text-slate-500">
+          付款走 NovaOS 主站綠界通道，
+          <Link href="/legal" className="underline-offset-2 hover:underline">
+            條款與法律中心
+          </Link>
+          {" · "}
+          <Link
+            href={`/login?next=${encodeURIComponent(CALCBOOM_BASE_PATH)}`}
+            className="underline-offset-2 hover:underline"
+          >
+            登入頁
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
