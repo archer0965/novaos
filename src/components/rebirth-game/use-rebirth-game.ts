@@ -142,6 +142,7 @@ export function useRebirthGame(input: {
   const [lastPulls, setLastPulls] = useState<SummonPullResult[] | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [cloudError, setCloudError] = useState<string | null>(null);
+  const [lastBurstText, setLastBurstText] = useState<string | null>(null);
   const settledOnce = useRef(false);
   const triggerLock = useRef(false);
   const mergeAttempted = useRef(false);
@@ -261,8 +262,10 @@ export function useRebirthGame(input: {
         }) * TRIGGER_BURST_SECONDS;
       const share = burst / TRACK_IDS.length;
       const track = TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
+      const text = `+${formatBigNumber(burst)}`;
+      setLastBurstText(text);
       queueMicrotask(() => {
-        pushFloat(`+${formatBigNumber(burst)}`, track);
+        pushFloat(text, track);
         pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
       });
       return {
@@ -690,7 +693,9 @@ export function useRebirthGame(input: {
         const gained = Number(data.result.gainedTotal) || 0;
         const track =
           TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
-        pushFloat(`+${formatBigNumber(gained)}`, track);
+        const text = `+${formatBigNumber(gained)}`;
+        setLastBurstText(text);
+        pushFloat(text, track);
         pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
       } catch (error) {
         const message =
@@ -1095,6 +1100,7 @@ export function useRebirthGame(input: {
     setShopOpen,
     actionPending,
     cloudError,
+    lastBurstText,
     breakthrough,
     prestigePreview,
     breakthroughList: listBreakthroughRequirements(),
