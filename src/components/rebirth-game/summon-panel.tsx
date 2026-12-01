@@ -131,7 +131,7 @@ export function SummonPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-28 sm:pb-24">
       {/* Pool switch */}
       <div className="grid grid-cols-2 gap-2">
         {(["ghost", "beast"] as const).map((id) => (
@@ -203,7 +203,7 @@ export function SummonPanel({
           </Button>
         </div>
 
-        <div className="relative mx-auto mt-3 aspect-square w-full max-w-sm">
+        <div className="relative mx-auto mt-2 aspect-square w-[min(100%,13.5rem)] sm:w-[min(100%,16rem)]">
           <motion.div
             key={`array-${pool}-${castToken}`}
             className="absolute inset-[8%] opacity-90"
@@ -239,8 +239,8 @@ export function SummonPanel({
           </motion.div>
         </div>
 
-        <div className="relative z-10 mt-2 space-y-2 text-center text-[11px] text-white/60 sm:text-xs">
-          <p>
+        <div className="relative z-10 mt-2 space-y-1.5 text-center text-[11px] text-white/60 sm:text-xs">
+          <p className="leading-relaxed">
             R {(GACHA_RATES.R * 100).toFixed(1)}% · SR{" "}
             {(GACHA_RATES.SR * 100).toFixed(1)}% · SSR{" "}
             {(GACHA_RATES.SSR * 100).toFixed(1)}% · UR{" "}
@@ -252,9 +252,11 @@ export function SummonPanel({
             {catalog.length}
           </p>
         </div>
+      </section>
 
-        {/* Pity bars */}
-        <div className="relative z-10 mt-4 space-y-3">
+      {/* Fixed pity + summon dock — always above bottom tab bar */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[3.85rem] z-30 px-3 sm:bottom-[4.5rem] sm:px-4">
+        <div className="pointer-events-auto mx-auto w-full max-w-6xl space-y-2 rounded-2xl border border-amber-400/25 bg-[#0a0f1c]/95 p-2.5 shadow-[0_-10px_32px_rgba(0,0,0,0.55)] backdrop-blur">
           <PityBar
             label={`小保底 SSR+ · 還剩 ${cd.untilSsr} 抽`}
             detail={`${poolState.pity_ssr_count}/${GACHA_PITY_SSR}`}
@@ -267,36 +269,39 @@ export function SummonPanel({
             progress={urProgress}
             barClass="from-amber-300 to-orange-500"
           />
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              className="rebirth-touch h-12 gap-1.5 bg-sky-500 text-base font-bold text-white hover:bg-sky-400"
+              disabled={
+                pending || phase === "casting" || assets < GACHA_SINGLE_COST
+              }
+              onClick={() => void runSummon(1)}
+            >
+              {pending && phase === "casting" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              召喚 1 次
+            </Button>
+            <Button
+              className="rebirth-touch h-12 gap-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-base font-bold text-slate-950 hover:from-amber-300 hover:to-orange-400"
+              disabled={
+                pending || phase === "casting" || assets < GACHA_TEN_COST
+              }
+              onClick={() => void runSummon(10)}
+            >
+              {pending && phase === "casting" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : null}
+              十連召喚
+            </Button>
+          </div>
+          <p className="text-center text-[11px] text-white/45">
+            單抽 {GACHA_SINGLE_COST}／十連 {GACHA_TEN_COST}（消耗本系資產）
+          </p>
         </div>
-
-        <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
-          <Button
-            className="rebirth-touch h-12 gap-1.5 bg-sky-500 text-base font-bold text-white hover:bg-sky-400"
-            disabled={pending || phase === "casting" || assets < GACHA_SINGLE_COST}
-            onClick={() => void runSummon(1)}
-          >
-            {pending && phase === "casting" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            召喚 1 次
-          </Button>
-          <Button
-            className="rebirth-touch h-12 gap-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-base font-bold text-slate-950 hover:from-amber-300 hover:to-orange-400"
-            disabled={pending || phase === "casting" || assets < GACHA_TEN_COST}
-            onClick={() => void runSummon(10)}
-          >
-            {pending && phase === "casting" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : null}
-            十連召喚
-          </Button>
-        </div>
-        <p className="relative z-10 mt-2 text-center text-[11px] text-white/40">
-          單抽 {GACHA_SINGLE_COST}／十連 {GACHA_TEN_COST}（消耗本系資產）
-        </p>
-      </section>
+      </div>
 
       {/* Codex */}
       {showCodex ? (

@@ -994,42 +994,40 @@ export function useRebirthGame(input: {
       }
     }
 
-    let guestPulls: SummonPullResult[] | null = null;
-    setSave((prev) => {
-      if (!prev) return prev;
-      const gacha = normalizeGachaState(
-        prev.state.gacha ?? createDefaultGachaState()
-      );
-      try {
-        const batch = performSummon({ poolId: pool, count, gacha });
-        const assets =
-          pool === "ghost" ? prev.state.ghostAssets : prev.state.beastAssets;
-        if (assets < batch.cost) {
-          toast.error("資產不足，無法召喚");
-          return prev;
-        }
-        const nextState = {
-          ...prev.state,
-          ghostAssets:
-            pool === "ghost"
-              ? prev.state.ghostAssets - batch.cost
-              : prev.state.ghostAssets,
-          beastAssets:
-            pool === "beast"
-              ? prev.state.beastAssets - batch.cost
-              : prev.state.beastAssets,
-          gacha: { ...gacha, [pool]: batch.pool },
-        };
-        guestPulls = batch.pulls;
-        setLastPulls(batch.pulls);
-        toast.success("本地召喚完成（登入後會合併圖鑑）");
-        return { ...prev, state: nextState };
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "召喚失敗");
-        return prev;
+    // Guest path: compute pulls synchronously so summon animation can reveal immediately.
+    const prev = save;
+    if (!prev) return null;
+    const gacha = normalizeGachaState(
+      prev.state.gacha ?? createDefaultGachaState()
+    );
+    try {
+      const batch = performSummon({ poolId: pool, count, gacha });
+      const assets =
+        pool === "ghost" ? prev.state.ghostAssets : prev.state.beastAssets;
+      if (assets < batch.cost) {
+        toast.error("資產不足，無法召喚");
+        return null;
       }
-    });
-    return guestPulls;
+      const nextState = {
+        ...prev.state,
+        ghostAssets:
+          pool === "ghost"
+            ? prev.state.ghostAssets - batch.cost
+            : prev.state.ghostAssets,
+        beastAssets:
+          pool === "beast"
+            ? prev.state.beastAssets - batch.cost
+            : prev.state.beastAssets,
+        gacha: { ...gacha, [pool]: batch.pool },
+      };
+      setSave({ ...prev, state: nextState });
+      setLastPulls(batch.pulls);
+      toast.success("本地召喚完成（登入後會合併圖鑑）");
+      return batch.pulls;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "召喚失敗");
+      return null;
+    }
   }
 
   async function buy(

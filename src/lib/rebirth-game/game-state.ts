@@ -64,11 +64,11 @@ export function taipeiDateString(date = new Date()): string {
   }).format(date);
 }
 
-/** 新手開局資產（可立刻打臉／升級，避免全 0 空殼） */
+/** 新手開局資產（可立刻打臉／升級／體驗十連召喚，避免全 0 空殼） */
 export const STARTER_ASSETS = {
   wealth: 200,
-  ghost: 180,
-  beast: 190,
+  ghost: 8000,
+  beast: 8000,
 } as const;
 
 export function createDefaultGameState(
