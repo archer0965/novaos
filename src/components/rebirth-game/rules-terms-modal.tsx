@@ -32,21 +32,21 @@ export function RulesTermsModal({
     REBIRTH_GAME_RULES_SECTIONS[0]!;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
+    <div className="rebirth-modal-backdrop fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <button
         type="button"
         aria-label="關閉條款"
-        className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm max-md:backdrop-blur-none max-md:bg-slate-950/85"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="rebirth-rules-title"
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0b1224] p-5 shadow-2xl sm:rounded-3xl"
+        className="rebirth-modal-sheet relative z-10 w-full max-w-lg rounded-t-3xl border border-white/10 bg-[#0b1224] p-4 shadow-2xl sm:rounded-3xl sm:p-5"
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-amber-200/80">拓新雲端 NovaOS</p>
             <h2
               id="rebirth-rules-title"
@@ -58,14 +58,14 @@ export function RulesTermsModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white"
+            className="rebirth-touch rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white"
             aria-label="關閉"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-1 rounded-xl bg-white/5 p-1">
+        <div className="rebirth-tab-strip mt-4 rounded-xl bg-white/5 p-1">
           {REBIRTH_GAME_RULES_SECTIONS.map((s) => (
             <button
               key={s.id}
@@ -73,8 +73,8 @@ export function RulesTermsModal({
               onClick={() => setTab(s.id)}
               className={
                 tab === s.id
-                  ? "rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-medium text-slate-950"
-                  : "rounded-lg px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 hover:text-white"
+                  ? "rebirth-touch rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-medium text-slate-950"
+                  : "rebirth-touch rounded-lg px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 hover:text-white"
               }
             >
               {s.title}
@@ -117,7 +117,7 @@ export function RulesTermsModal({
               </span>
             </label>
             <Button
-              className="w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
+              className="rebirth-touch w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
               disabled={!checked}
               onClick={() => {
                 const iso = new Date().toISOString();
@@ -133,7 +133,7 @@ export function RulesTermsModal({
         ) : (
           <Button
             variant="secondary"
-            className="mt-4 w-full"
+            className="rebirth-touch mt-4 w-full"
             onClick={onClose}
           >
             關閉

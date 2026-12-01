@@ -134,7 +134,7 @@ export function useRebirthGame(input: {
   const termsPrompted = useRef(false);
 
   const pushEvent = useCallback((event: DramaEvent) => {
-    setEvents((prev) => [event, ...prev].slice(0, 40));
+    setEvents((prev) => [event, ...prev].slice(0, 24));
   }, []);
 
   const pushFloat = useCallback(
@@ -147,10 +147,10 @@ export function useRebirthGame(input: {
         x: x + (Math.random() * 16 - 8),
         y: y + (Math.random() * 10 - 5),
       };
-      setFloats((prev) => [...prev, item].slice(-12));
+      setFloats((prev) => [...prev, item].slice(-6));
       window.setTimeout(() => {
         setFloats((prev) => prev.filter((f) => f.id !== id));
-      }, 1200);
+      }, 1100);
     },
     []
   );

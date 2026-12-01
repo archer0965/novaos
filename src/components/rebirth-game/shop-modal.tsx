@@ -51,21 +51,21 @@ export function ShopModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+    <div className="rebirth-modal-backdrop fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <button
         type="button"
         aria-label="關閉商城"
-        className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm max-md:backdrop-blur-none max-md:bg-slate-950/80"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="rebirth-shop-title"
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0b1224] p-5 shadow-2xl sm:rounded-3xl"
+        className="rebirth-modal-sheet relative z-10 w-full max-w-lg rounded-t-3xl border border-white/10 bg-[#0b1224] p-4 shadow-2xl sm:rounded-3xl sm:p-5"
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-amber-200/80">綠界 ECPay 小額商城</p>
             <h2
               id="rebirth-shop-title"
@@ -77,7 +77,7 @@ export function ShopModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white"
+            className="rebirth-touch rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white"
             aria-label="關閉"
           >
             <X className="h-4 w-4" />
@@ -166,7 +166,7 @@ export function ShopModal({
                   </span>
                 </label>
                 <Button
-                  className="mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
+                  className="rebirth-touch mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
                   disabled={buying === "daily_pack" || !canCheckout}
                   onClick={() => guardBuy("daily_pack", dailyAmount)}
                 >
@@ -202,7 +202,7 @@ function ShopItem({
       <p className="font-medium text-white">{title}</p>
       <p className="mt-1 text-xs text-white/55">{blurb}</p>
       <Button
-        className="mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
+        className="rebirth-touch mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
         disabled={loading || disabled}
         onClick={onBuy}
       >

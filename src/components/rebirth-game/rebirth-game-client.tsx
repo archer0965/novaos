@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { GlobalNavbar } from "@/components/global-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -15,7 +15,6 @@ import { StatusHud } from "@/components/rebirth-game/status-hud";
 import { useRebirthGame } from "@/components/rebirth-game/use-rebirth-game";
 import { isAdFreeActive } from "@/lib/rebirth-game";
 import { Button } from "@/components/ui/button";
-import { ScrollText } from "lucide-react";
 
 export function RebirthGameClient({
   initialUserId,
@@ -26,6 +25,7 @@ export function RebirthGameClient({
 }) {
   const searchParams = useSearchParams();
   const game = useRebirthGame({ initialUserId, initialDisplayName });
+  const modalOpen = game.shopOpen || game.rulesOpen;
 
   useEffect(() => {
     const paid = searchParams.get("paid");
@@ -39,23 +39,37 @@ export function RebirthGameClient({
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.classList.add("rebirth-modal-open");
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.classList.remove("rebirth-modal-open");
+      document.body.style.overflow = prev;
+    };
+  }, [modalOpen]);
+
   if (!game.save || !game.rates) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#05070f]">
-        <Loader2 className="h-6 w-6 animate-spin text-amber-300" />
+      <div className="rebirth-shell flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 px-4 text-center">
+          <Loader2 className="h-6 w-6 animate-spin text-amber-300" />
+          <p className="text-sm text-amber-200/80">載入重生短劇…</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="marketing-site flex min-h-screen flex-col bg-[#05070f] text-slate-100">
+    <div className="marketing-site rebirth-shell flex flex-col text-slate-100">
       <GlobalNavbar
         variant="app"
         showAuthLinks={!game.authenticated}
-        className="border-white/10 bg-[#070d1c]/90 text-white backdrop-blur"
+        className="sticky top-0 z-40 border-white/10 bg-[#070d1c]/92 text-white backdrop-blur supports-[backdrop-filter]:bg-[#070d1c]/80"
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-5 md:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-3 pt-4 sm:px-4 sm:space-y-5 md:py-8 md:pt-6">
         <StatusHud
           save={game.save}
           rates={game.rates}
@@ -100,20 +114,20 @@ export function RebirthGameClient({
           authenticated={game.authenticated}
         />
 
-        <div className="flex justify-center pb-2">
+        <div className="flex justify-center pb-1">
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+            className="rebirth-touch gap-1.5 text-white/60 hover:bg-white/10 hover:text-white"
             onClick={() => game.openRules(false)}
           >
-            <ScrollText className="h-3.5 w-3.5" />
-            遊戲規則／服務條款／付費須知
+            <ScrollText className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">遊戲規則／服務條款／付費須知</span>
           </Button>
         </div>
       </main>
 
-      <div className="border-t border-white/10 bg-[#070d1c]">
+      <div className="mt-auto border-t border-white/10 bg-[#070d1c]">
         <SiteFooter />
       </div>
 

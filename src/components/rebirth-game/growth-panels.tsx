@@ -17,6 +17,9 @@ import type { LocalSave } from "@/components/rebirth-game/types";
 import { SummonPanel } from "@/components/rebirth-game/summon-panel";
 import type { GachaPoolId, SummonPullResult } from "@/lib/rebirth-game";
 
+const TAB_TRIGGER =
+  "rebirth-touch shrink-0 data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950";
+
 export function GrowthPanels({
   save,
   rates,
@@ -59,25 +62,28 @@ export function GrowthPanels({
     breakthroughList.find((r) => r.toStage === save.realmStage + 1);
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-[#0b1224]/80 p-4 md:p-5">
+    <section className="rebirth-panel rounded-2xl border border-white/10 bg-[#0b1224]/85 p-3 sm:rounded-3xl sm:p-4 md:p-5">
       <Tabs defaultValue="upgrade">
-        <TabsList className="mb-4 h-auto w-full flex-wrap justify-start gap-1 bg-white/5 p-1">
-          <TabsTrigger value="upgrade" className="data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950">
+        <TabsList className="rebirth-tab-strip mb-4 h-auto bg-white/5 p-1">
+          <TabsTrigger value="upgrade" className={TAB_TRIGGER}>
             三系升級
           </TabsTrigger>
-          <TabsTrigger value="realm" className="data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950">
-            境界／轉生
+          <TabsTrigger value="realm" className={TAB_TRIGGER}>
+            <span className="sm:hidden">境界</span>
+            <span className="hidden sm:inline">境界／轉生</span>
           </TabsTrigger>
-          <TabsTrigger value="talent" className="data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950">
-            轉生天賦樹
+          <TabsTrigger value="talent" className={TAB_TRIGGER}>
+            <span className="sm:hidden">天賦</span>
+            <span className="hidden sm:inline">轉生天賦樹</span>
           </TabsTrigger>
-          <TabsTrigger value="summon" className="data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950">
-            召喚抽卡
+          <TabsTrigger value="summon" className={TAB_TRIGGER}>
+            <span className="sm:hidden">召喚</span>
+            <span className="hidden sm:inline">召喚抽卡</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="upgrade" className="mt-0">
-          <div className="grid gap-3 md:grid-cols-3">
+        <TabsContent value="upgrade" className="mt-0 min-h-[12rem] outline-none">
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {TRACK_IDS.map((track) => {
               const level = levels[track];
               const cost = upgradeCost({ track, level });
@@ -93,17 +99,17 @@ export function GrowthPanels({
                   className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
                 >
                   <p className="text-xs text-white/50">{TRACK_LABELS[track]}系統</p>
-                  <h3 className="mt-1 font-display text-xl text-white">
+                  <h3 className="mt-1 font-display text-xl tabular-nums text-white">
                     Lv.{level}
                   </h3>
-                  <p className="mt-2 text-sm text-white/65">
+                  <p className="mt-2 text-sm tabular-nums text-white/65">
                     產出 {formatBigNumber(rates?.[track] ?? 0)}/秒
                   </p>
                   <p className="mt-1 text-sm tabular-nums text-amber-200">
                     持有 {formatBigNumber(assets)}
                   </p>
                   <Button
-                    className="mt-4 w-full bg-white text-slate-950 hover:bg-amber-200"
+                    className="rebirth-touch mt-4 w-full bg-white text-slate-950 hover:bg-amber-200"
                     disabled={disabled}
                     onClick={() => onUpgrade(track)}
                   >
@@ -115,7 +121,7 @@ export function GrowthPanels({
           </div>
         </TabsContent>
 
-        <TabsContent value="realm" className="mt-0 space-y-4">
+        <TabsContent value="realm" className="mt-0 min-h-[12rem] space-y-4 outline-none">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <h3 className="font-display text-lg text-white">境界突破</h3>
             <p className="mt-1 text-sm text-white/60">
@@ -142,7 +148,7 @@ export function GrowthPanels({
               <p className="mt-2 text-xs text-rose-300">{breakthrough.reason}</p>
             ) : null}
             <Button
-              className="mt-4 bg-rose-500 text-white hover:bg-rose-400"
+              className="rebirth-touch mt-4 bg-rose-500 text-white hover:bg-rose-400"
               disabled={disabled || !breakthrough?.ok}
               onClick={onBreakthrough}
             >
@@ -170,7 +176,7 @@ export function GrowthPanels({
               />
             </div>
             <Button
-              className="mt-4 bg-amber-400 text-slate-950 hover:bg-amber-300"
+              className="rebirth-touch mt-4 bg-amber-400 text-slate-950 hover:bg-amber-300"
               disabled={disabled || !prestigePreview?.ok}
               onClick={onPrestige}
             >
@@ -179,14 +185,14 @@ export function GrowthPanels({
           </div>
         </TabsContent>
 
-        <TabsContent value="talent" className="mt-0">
+        <TabsContent value="talent" className="mt-0 min-h-[12rem] outline-none">
           <p className="mb-3 text-sm text-white/60">
             消耗轉生點 PP 永久強化三系。目前 PP：
-            <span className="ml-1 font-semibold text-amber-200">
+            <span className="ml-1 font-semibold tabular-nums text-amber-200">
               {formatBigNumber(save.prestigePoints)}
             </span>
           </p>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {TRACK_IDS.map((track) => {
               const level = save.talents[track];
               const cost = talentUpgradeCost(level);
@@ -198,12 +204,12 @@ export function GrowthPanels({
                   <h3 className="font-display text-lg text-white">
                     {TRACK_LABELS[track]}天賦
                   </h3>
-                  <p className="mt-1 text-sm text-white/55">Lv.{level}</p>
+                  <p className="mt-1 text-sm tabular-nums text-white/55">Lv.{level}</p>
                   <p className="mt-2 text-xs leading-relaxed text-white/65">
                     {talentEffectBlurb(track, level)}
                   </p>
                   <Button
-                    className="mt-4 w-full"
+                    className="rebirth-touch mt-4 w-full"
                     variant="secondary"
                     disabled={disabled}
                     onClick={() => onTalent(track)}
@@ -216,7 +222,7 @@ export function GrowthPanels({
           </div>
         </TabsContent>
 
-        <TabsContent value="summon" className="mt-0">
+        <TabsContent value="summon" className="mt-0 min-h-[12rem] outline-none">
           <SummonPanel
             save={save}
             pending={disabled}
@@ -233,7 +239,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
       <p className="text-[11px] text-white/45">{label}</p>
-      <p className="mt-1 text-sm text-white">{value}</p>
+      <p className="mt-1 break-words text-sm text-white">{value}</p>
     </div>
   );
 }

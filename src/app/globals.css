@@ -230,46 +230,143 @@
   50% { transform: translateY(-8px); }
 }
 
-/* 重生短劇：事件牆與跳字 */
+/* 重生短劇：殼層、事件牆、跳字、捲動與觸控 */
 @keyframes rebirth-float-up {
   0% {
     opacity: 0;
-    transform: translate(-50%, 8px) scale(0.92);
+    transform: translate3d(-50%, 8px, 0) scale(0.92);
   }
   18% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translate3d(-50%, 0, 0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -36px) scale(1.05);
+    transform: translate3d(-50%, -36px, 0) scale(1.05);
   }
 }
 
 @keyframes rebirth-log-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
+.rebirth-shell {
+  --rebirth-bg: #05070f;
+  --rebirth-panel: #0b1224;
+  --rebirth-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --rebirth-safe-top: env(safe-area-inset-top, 0px);
+  background-color: var(--rebirth-bg);
+  color: #f1f5f9;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+.rebirth-shell main {
+  padding-bottom: calc(1.25rem + var(--rebirth-safe-bottom));
+}
+
+.rebirth-panel {
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+  backface-visibility: hidden;
+}
+
+.rebirth-panel-hero {
+  contain: layout style paint;
+  content-visibility: visible;
+}
+
+.rebirth-touch {
+  min-height: 2.75rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rebirth-tab-strip {
+  display: flex !important;
+  width: 100%;
+  max-width: 100%;
+  height: auto !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.rebirth-tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.rebirth-tab-strip > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.rebirth-score-card {
+  min-height: 5.5rem;
+}
+
 .rebirth-float {
-  animation: rebirth-float-up 1.15s ease-out forwards;
+  animation: rebirth-float-up 1.05s ease-out forwards;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
 .rebirth-log-item {
-  animation: rebirth-log-in 0.35s ease-out both;
+  animation: rebirth-log-in 0.28s ease-out both;
 }
 
 .rebirth-log-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.rebirth-modal-backdrop {
+  overscroll-behavior: none;
+}
+
+.rebirth-modal-sheet {
+  max-height: min(90dvh, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(1.25rem + var(--rebirth-safe-bottom, 0px));
+}
+
+.rebirth-modal-open {
+  overflow: hidden;
+  touch-action: none;
+}
+
+@media (max-width: 767px) {
+  .rebirth-shell .rebirth-panel,
+  .rebirth-shell .rebirth-panel-hero {
+    box-shadow: none !important;
+  }
+
+  .rebirth-shell .backdrop-blur,
+  .rebirth-shell .backdrop-blur-sm,
+  .rebirth-shell .backdrop-blur-md {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -281,6 +378,7 @@
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    will-change: auto !important;
   }
 
   .delay-100,

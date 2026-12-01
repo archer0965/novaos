@@ -147,7 +147,7 @@ function PoolCard({
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
       <p className="font-display text-lg text-white">{title}</p>
-      <p className="mt-1 text-xs text-white/55">
+      <p className="mt-1 break-words text-xs tabular-nums text-white/55">
         可用資產 {Math.floor(assets).toLocaleString("zh-TW")} · 圖鑑戰力{" "}
         {Math.floor(power).toLocaleString("zh-TW")} · 收集 {ownedCount}/
         {catalogSize}
@@ -155,18 +155,22 @@ function PoolCard({
       <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
         <div className="rounded-xl bg-violet-500/15 px-2 py-2 text-violet-100">
           小保底還有
-          <p className="text-lg font-semibold text-violet-200">{cd.untilSsr}</p>
+          <p className="text-lg font-semibold tabular-nums text-violet-200">
+            {cd.untilSsr}
+          </p>
           抽（計數 {pitySsr}/{GACHA_PITY_SSR}）
         </div>
         <div className="rounded-xl bg-amber-500/15 px-2 py-2 text-amber-100">
           大保底還有
-          <p className="text-lg font-semibold text-amber-200">{cd.untilUr}</p>
+          <p className="text-lg font-semibold tabular-nums text-amber-200">
+            {cd.untilUr}
+          </p>
           抽（計數 {pityUr}/{GACHA_PITY_UR}）
         </div>
       </div>
       <div className="mt-3 flex gap-2">
         <Button
-          className="flex-1 bg-sky-500 text-white hover:bg-sky-400"
+          className="rebirth-touch flex-1 bg-sky-500 text-white hover:bg-sky-400"
           disabled={pending || assets < GACHA_SINGLE_COST}
           onClick={() => onSummon(pool, 1)}
         >
@@ -174,7 +178,7 @@ function PoolCard({
           單抽
         </Button>
         <Button
-          className="flex-1 bg-amber-400 text-slate-950 hover:bg-amber-300"
+          className="rebirth-touch flex-1 bg-amber-400 text-slate-950 hover:bg-amber-300"
           disabled={pending || assets < GACHA_TEN_COST}
           onClick={() => onSummon(pool, 10)}
         >

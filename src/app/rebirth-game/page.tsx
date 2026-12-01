@@ -43,7 +43,7 @@ export default async function RebirthGamePage() {
       <AuthSessionKeeper />
       <Suspense
         fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[#05070f] text-amber-200/80">
+          <div className="rebirth-shell flex items-center justify-center text-amber-200/80">
             載入重生短劇…
           </div>
         }
