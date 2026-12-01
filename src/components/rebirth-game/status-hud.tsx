@@ -22,6 +22,7 @@ export function StatusHud({
   actionPending,
   onSync,
   onOpenShop,
+  onBeforeLogin,
 }: {
   save: LocalSave;
   rates: Record<TrackId, number> | null;
@@ -31,6 +32,8 @@ export function StatusHud({
   actionPending?: boolean;
   onSync: () => void;
   onOpenShop: () => void;
+  /** 導向登入前先寫入本地進度，避免訪客存檔遺失 */
+  onBeforeLogin?: () => void;
 }) {
   const loginHref = rebirthGameLoginPath();
   const adDays = adFreeDaysRemaining(save.adFreeExpiresAt);
@@ -99,7 +102,12 @@ export function StatusHud({
           </Button>
           {!authenticated ? (
             <Button asChild size="sm" className="gap-1.5 bg-amber-400 text-slate-950 hover:bg-amber-300">
-              <Link href={loginHref}>
+              <Link
+                href={loginHref}
+                onClick={() => {
+                  onBeforeLogin?.();
+                }}
+              >
                 <LogIn className="h-3.5 w-3.5" />
                 快速登入
               </Link>

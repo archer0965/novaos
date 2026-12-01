@@ -62,6 +62,7 @@ export function RebirthGameClient({
           actionPending={game.actionPending}
           onSync={() => void game.syncToCloud()}
           onOpenShop={() => game.setShopOpen(true)}
+          onBeforeLogin={() => game.flushGuestProgress()}
         />
 
         <EventLogWall

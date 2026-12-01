@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isFreeModule, NOVA_MODULES, type NovaModuleId } from "@/lib/novaos";
 import { moduleTitle, resolveNavMode, type NavMode } from "@/lib/nav-config";
 import { SUBKEEPER_PRODUCT } from "@/lib/subkeeper";
+import { authEntryHref } from "@/lib/trusted-returns";
 import { cn } from "@/lib/utils";
 
 export type GlobalNavbarProps = {
@@ -192,7 +193,7 @@ export function GlobalNavbar({
                   variant="ghost"
                   className="hidden text-sky-50 hover:bg-white/10 hover:text-white sm:inline-flex"
                 >
-                  <Link href="/login" prefetch>
+                  <Link href={authEntryHref("login", pathname)} prefetch>
                     登入
                   </Link>
                 </Button>
@@ -200,7 +201,7 @@ export function GlobalNavbar({
                   asChild
                   className="hidden bg-accent text-accent-foreground hover:bg-accent/90 sm:inline-flex"
                 >
-                  <Link href="/signup" prefetch>
+                  <Link href={authEntryHref("signup", pathname)} prefetch>
                     免費開始
                   </Link>
                 </Button>
@@ -209,7 +210,7 @@ export function GlobalNavbar({
                   size="sm"
                   className="bg-accent text-accent-foreground hover:bg-accent/90 sm:hidden"
                 >
-                  <Link href="/login" prefetch>
+                  <Link href={authEntryHref("login", pathname)} prefetch>
                     登入
                   </Link>
                 </Button>

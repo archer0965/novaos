@@ -102,7 +102,7 @@ export async function POST(request: Request) {
           ? "已將本地試玩進度安全匯入雲端；之後以伺服器存檔為準。"
           : outcome.reason === "already_merged"
             ? "此帳號已合併過本地進度，改以伺服器存檔為準。"
-            : "雲端已有進度，已保留伺服器存檔（未覆蓋）。",
+            : "雲端進度較新或已含付費／成長，已保留伺服器存檔（未覆蓋訪客檔）。",
       serverTime: new Date().toISOString(),
     });
   } catch (error) {

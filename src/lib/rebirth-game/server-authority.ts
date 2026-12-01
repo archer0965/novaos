@@ -597,6 +597,61 @@ function isFreshCloudProfile(profile: GameProfileRow): boolean {
   );
 }
 
+/** 粗略進度權重：用來決定訪客本地 vs 雲端誰較新，避免登入後洗掉試玩進度 */
+export function progressWeight(input: {
+  realmStage: number;
+  prestigeCount: number;
+  prestigePoints: number;
+  talents: TalentLevels;
+  state: RebirthGameState;
+}): number {
+  const levels = levelsMap(input.state);
+  const levelSum = levels.wealth + levels.ghost + levels.beast;
+  const talentSum =
+    input.talents.wealth + input.talents.beast + input.talents.ghost;
+  const assets = totalAssets(input.state);
+  return (
+    input.realmStage * 1e15 +
+    input.prestigeCount * 1e12 +
+    input.prestigePoints * 1e9 +
+    levelSum * 1e6 +
+    talentSum * 1e3 +
+    assets
+  );
+}
+
+function guestProgressAtLeastCloud(input: {
+  local: {
+    realmStage?: number;
+    prestigeCount?: number;
+    prestigePoints?: number;
+    talents?: TalentLevels;
+    state?: unknown;
+  };
+  cloud: GameProfileRow;
+  now: Date;
+}): boolean {
+  const localClamped = clampImportedLocal({
+    ...input.local,
+    now: input.now,
+  });
+  const guestW = progressWeight({
+    realmStage: localClamped.realm_stage,
+    prestigeCount: localClamped.prestige_count,
+    prestigePoints: localClamped.prestige_points,
+    talents: localClamped.talent_levels,
+    state: localClamped.game_state,
+  });
+  const cloudW = progressWeight({
+    realmStage: input.cloud.realm_stage,
+    prestigeCount: input.cloud.prestige_count,
+    prestigePoints: input.cloud.prestige_points,
+    talents: input.cloud.talent_levels,
+    state: input.cloud.game_state,
+  });
+  return guestW >= cloudW;
+}
+
 function clampImportedLocal(input: {
   displayName?: string;
   realmStage?: number;
@@ -692,8 +747,9 @@ function clampImportedLocal(input: {
 
 /**
  * 訪客本地進度 → 雲端合併。
- * - 雲端仍為全新存檔：允許一次夾住後的匯入
- * - 雲端已有進度／已合併過：一律以伺服器為準
+ * - 尚未合併過，且（雲端全新 或 訪客進度 ≥ 雲端）：匯入訪客（硬上限夾住）
+ * - 已合併過，或雲端明顯較新：伺服器為準（不覆蓋）
+ * 付費權益（月卡／通行證）永遠保留雲端欄位。
  */
 export async function mergeGuestSaveToServer(input: {
   userId: string;
@@ -725,7 +781,16 @@ export async function mergeGuestSaveToServer(input: {
       profile: existing,
     };
   }
-  if (!isFreshCloudProfile(existing)) {
+
+  const shouldImport =
+    isFreshCloudProfile(existing) ||
+    guestProgressAtLeastCloud({
+      local: input.local,
+      cloud: existing,
+      now,
+    });
+
+  if (!shouldImport) {
     return {
       merged: false,
       reason: "server_authoritative",

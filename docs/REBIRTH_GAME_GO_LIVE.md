@@ -45,9 +45,10 @@ CustomField2 範例：
 ## 4. NovaOS 導覽／登入
 
 1. ☐ 總控選單／桌面捷徑可見「重生短劇」→ `/rebirth-game`
-2. ☐ `/login?next=%2Frebirth-game` 登入後回到遊戲頁
-3. ☐ Google OAuth 完成後同樣回到 `/rebirth-game`
-4. ☐ 未登入可本地試玩；登入後自動 merge（雲端全新才匯入，否則以伺服器為準）
+2. ☐ 遊戲頁「登入／免費開始／快速登入」皆帶 `next=/rebirth-game`，登入後回到遊戲頁（不可掉到 `/dashboard`）
+3. ☐ Google OAuth／Email 登入完成後同樣回到 `/rebirth-game`
+4. ☐ 未登入可本地試玩；導向登入前會寫入 `localStorage`＋guest backup
+5. ☐ 登入後自動 merge：尚未合併且（雲端全新或訪客進度≥雲端）→ 匯入訪客；已合併或雲端較新 → 伺服器為準且不洗掉較新雲端
 
 ## 5. 功能測試步驟
 

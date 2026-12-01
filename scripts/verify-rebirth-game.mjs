@@ -176,4 +176,23 @@ const nextConfig = readFileSync(join(root, "next.config.mjs"), "utf8");
 assert(nextConfig.includes("frame-ancestors 'self'"), "csp frame-ancestors");
 assert(nextConfig.includes("X-Frame-Options"), "x-frame-options");
 
+const authority = readFileSync(
+  join(root, "src/lib/rebirth-game/server-authority.ts"),
+  "utf8"
+);
+assert(authority.includes("guestProgressAtLeastCloud"), "prefer guest merge");
+assert(authority.includes("progressWeight"), "progress weight helper");
+
+const trusted = readFileSync(join(root, "src/lib/trusted-returns.ts"), "utf8");
+assert(trusted.includes("authEntryHref"), "auth return helper");
+assert(
+  /rebirth-game/.test(
+    readFileSync(
+      join(root, "src/lib/rebirth-game/constants.ts"),
+      "utf8"
+    )
+  ),
+  "permanent path present"
+);
+
 console.log("verify-rebirth-game: OK");

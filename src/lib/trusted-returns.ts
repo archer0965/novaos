@@ -73,3 +73,21 @@ export function hubLoginUrl(returnAbsoluteUrl: string, mode: "login" | "signup" 
   const path = mode === "signup" ? "/signup" : "/login";
   return `${NOVAOS_HUB_ORIGIN}${path}?next=${encodeURIComponent(returnAbsoluteUrl)}`;
 }
+
+/**
+ * 目前頁面的登入／註冊連結（帶 next 回跳）。
+ * 排除 auth 流程頁本身，避免 next 迴圈。
+ */
+export function authEntryHref(
+  mode: "login" | "signup",
+  returnPath: string | null | undefined
+): string {
+  const raw = String(returnPath || "").split("?")[0]?.split("#")[0] || "";
+  const blocked =
+    !raw ||
+    raw === "/login" ||
+    raw === "/signup" ||
+    raw.startsWith("/auth/");
+  const next = resolveAuthNext(blocked ? "/dashboard" : raw);
+  return `/${mode}?next=${encodeURIComponent(next)}`;
+}

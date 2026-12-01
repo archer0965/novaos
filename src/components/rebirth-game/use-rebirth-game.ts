@@ -42,7 +42,9 @@ import {
   type FloatNumber,
 } from "@/components/rebirth-game/events";
 import {
-  LOCAL_SAVE_KEY,
+  GUEST_BACKUP_KEY,
+  persistGuestSave,
+  readGuestSaveRaw,
   type LocalSave,
 } from "@/components/rebirth-game/types";
 
@@ -63,7 +65,7 @@ function defaultSave(displayName?: string | null): LocalSave {
 function loadLocal(displayName?: string | null): LocalSave {
   if (typeof window === "undefined") return defaultSave(displayName);
   try {
-    const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+    const raw = readGuestSaveRaw();
     if (!raw) return defaultSave(displayName);
     const parsed = JSON.parse(raw) as LocalSave;
     return {
@@ -143,11 +145,26 @@ export function useRebirthGame(input: {
     (profile: GameProfileRow, fallbackName: string) => {
       const next = profileToSave(profile, fallbackName);
       setSave(next);
-      localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(next));
+      persistGuestSave(next);
       return next;
     },
     []
   );
+
+  const flushGuestProgress = useCallback(() => {
+    if (!save) {
+      const local = loadLocal(input.initialDisplayName);
+      persistGuestSave(local);
+      return local;
+    }
+    persistGuestSave(save);
+    return save;
+  }, [save, input.initialDisplayName]);
+
+  const goToLogin = useCallback(() => {
+    flushGuestProgress();
+    window.location.href = rebirthGameLoginPath();
+  }, [flushGuestProgress]);
 
   const runServerAction = useCallback(
     async (
@@ -199,9 +216,11 @@ export function useRebirthGame(input: {
       }
 
       try {
-        // 先嘗試合併本地訪客進度（雲端全新才會匯入；否則伺服器權威）
+        // 登入後立刻合併訪客進度（尚未合併且訪客≥雲端時匯入；不覆蓋較新的雲端）
         if (!mergeAttempted.current) {
           mergeAttempted.current = true;
+          // 確保用最新本地／備份送出，避免導向登入前未寫入的進度遺失
+          persistGuestSave(local);
           const mergeRes = await fetch(`${REBIRTH_GAME_API_PREFIX}/merge`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -222,6 +241,13 @@ export function useRebirthGame(input: {
                 mergeData.profile as GameProfileRow,
                 input.initialDisplayName || "旅人"
               );
+              if (mergeData.merged) {
+                try {
+                  localStorage.removeItem(GUEST_BACKUP_KEY);
+                } catch {
+                  /* ignore */
+                }
+              }
               pushEvent(
                 createDramaEvent("system", {
                   title: mergeData.merged ? "本地進度已合併" : "雲端存檔為準",
@@ -231,6 +257,18 @@ export function useRebirthGame(input: {
             }
             return;
           }
+          // 合併失敗：保留訪客本地，不拿空雲端覆蓋
+          if (!cancelled) {
+            setSave(local);
+            persistGuestSave(local);
+            pushEvent(
+              createDramaEvent("system", {
+                title: "合併暫緩",
+                body: "雲端合併失敗，已保留本地試玩進度。請稍後按「重新載入伺服器存檔」再試。",
+              })
+            );
+          }
+          return;
         }
 
         const res = await fetch(`${REBIRTH_GAME_API_PREFIX}/profile`);
@@ -253,7 +291,10 @@ export function useRebirthGame(input: {
       } catch {
         /* fall through */
       }
-      if (!cancelled) setSave(local);
+      if (!cancelled) {
+        setSave(local);
+        persistGuestSave(local);
+      }
     })();
     return () => {
       cancelled = true;
@@ -267,8 +308,8 @@ export function useRebirthGame(input: {
 
   useEffect(() => {
     if (!save) return;
-    // 訪客：本地持久化。登入後 localStorage 僅作快取鏡像（權威在伺服器）
-    localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(save));
+    // 訪客：本地＋備份持久化。登入後仍鏡像伺服器存檔，方便離線顯示
+    persistGuestSave(save);
   }, [save]);
 
   const settleOfflineLocal = useCallback(
@@ -770,7 +811,7 @@ export function useRebirthGame(input: {
   ) {
     if (!authenticated) {
       toast.message("購買商品請先登入母站帳號");
-      window.location.href = rebirthGameLoginPath();
+      goToLogin();
       return;
     }
     setBuying(sku);
@@ -807,6 +848,7 @@ export function useRebirthGame(input: {
       }
       const data = await res.json();
       if (res.status === 401) {
+        flushGuestProgress();
         window.location.href = data.loginPath || rebirthGameLoginPath();
         return;
       }
@@ -845,5 +887,7 @@ export function useRebirthGame(input: {
     syncToCloud,
     buy,
     settleOffline,
+    flushGuestProgress,
+    goToLogin,
   };
 }

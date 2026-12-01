@@ -19,6 +19,7 @@ import {
   type NavMode,
 } from "@/lib/nav-config";
 import { siteConfig } from "@/lib/site";
+import { authEntryHref } from "@/lib/trusted-returns";
 import { cn } from "@/lib/utils";
 
 export type GlobalDrawerProps = {
@@ -317,13 +318,13 @@ export function GlobalDrawer({
           {showAuthLinks ? (
             <section className="mt-2 border-t border-border pt-3 sm:hidden">
               <DrawerLink
-                href="/login"
+                href={authEntryHref("login", pathname)}
                 label="登入"
                 emoji="🔑"
                 onClick={onClose}
               />
               <DrawerLink
-                href="/signup"
+                href={authEntryHref("signup", pathname)}
                 label="免費註冊"
                 emoji="✨"
                 onClick={onClose}
