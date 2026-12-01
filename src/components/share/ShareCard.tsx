@@ -62,17 +62,19 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(
       <div
         ref={ref}
         className={cn(
-          "relative aspect-[4/5] w-full overflow-hidden rounded-2xl",
-          "bg-[radial-gradient(ellipse_at_20%_0%,#12304f_0%,#070b16_55%,#05070f_100%)]",
+          "relative aspect-[4/5] w-full overflow-hidden rounded-[1.35rem]",
+          "bg-[radial-gradient(ellipse_at_18%_0%,#164e63_0%,#0b1220_42%,#05070f_100%)]",
           "text-slate-50 shadow-2xl shadow-cyan-950/40",
           className
         )}
       >
+        <div className="pointer-events-none absolute -left-10 top-16 h-40 w-40 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-8 bottom-24 h-36 w-36 rounded-full bg-amber-400/10 blur-3xl" />
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.14]"
+          className="pointer-events-none absolute inset-0 opacity-[0.12]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.35) 1px, transparent 1px)",
+              "linear-gradient(rgba(148,163,184,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.4) 1px, transparent 1px)",
             backgroundSize: "28px 28px",
           }}
         />
@@ -128,7 +130,7 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(
                 <p className="text-[11px] uppercase tracking-wider text-slate-400">
                   {stat.label}
                 </p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-white">
+                <p className="mt-1 font-display text-2xl font-black tabular-nums tracking-tight text-white">
                   {stat.value}
                 </p>
               </div>

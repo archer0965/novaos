@@ -545,3 +545,115 @@
     animation: none !important;
   }
 }
+
+/* —— CalcBoom 算爆它 —— */
+.calcboom-shell {
+  --cb-ink: #f4f7fb;
+  --cb-muted: #94a3b8;
+  --cb-panel: rgba(10, 16, 28, 0.88);
+  --cb-stroke: rgba(148, 163, 184, 0.14);
+  --cb-cyan: #22d3ee;
+  color-scheme: dark;
+}
+
+.calcboom-atmosphere {
+  background:
+    radial-gradient(ellipse 70% 55% at 8% -10%, rgba(34, 211, 238, 0.16), transparent 55%),
+    radial-gradient(ellipse 55% 45% at 92% 8%, rgba(251, 191, 36, 0.1), transparent 50%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16, 185, 129, 0.07), transparent 55%),
+    linear-gradient(180deg, #05070f 0%, #070b14 48%, #05070f 100%);
+}
+
+.calcboom-panel {
+  border: 1px solid var(--cb-stroke);
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.035), transparent 42%),
+    var(--cb-panel);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+    0 18px 50px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+}
+
+.calcboom-metric-pop {
+  animation: calcboom-metric-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes calcboom-metric-pop {
+  0% {
+    opacity: 0.35;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.calcboom-fade-up {
+  animation: calcboom-fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.calcboom-fade-up-delay {
+  animation: calcboom-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.calcboom-fade-up-delay-2 {
+  animation: calcboom-fade-up 700ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+@keyframes calcboom-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.calcboom-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+}
+
+.calcboom-range::-moz-range-track {
+  height: 6px;
+  background: transparent;
+}
+
+.calcboom-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 999px;
+  border: 2px solid #ecfeff;
+  background: linear-gradient(145deg, #67e8f9, #0891b2);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.18), 0 6px 14px rgba(8, 145, 178, 0.35);
+  transition: transform 120ms ease;
+}
+
+.calcboom-range:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.calcboom-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid #ecfeff;
+  background: linear-gradient(145deg, #67e8f9, #0891b2);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calcboom-metric-pop,
+  .calcboom-fade-up,
+  .calcboom-fade-up-delay,
+  .calcboom-fade-up-delay-2 {
+    animation: none !important;
+  }
+}
