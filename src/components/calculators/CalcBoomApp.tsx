@@ -47,6 +47,7 @@ import {
   saveDraftToSession,
   type CalcboomDraft,
 } from "@/lib/calcboom/state";
+import { CalcBoomDisclaimer } from "@/components/calculators/CalcBoomDisclaimer";
 import { NumberField } from "@/components/calculators/NumberField";
 import { SensitivityPanel } from "@/components/calculators/SensitivityPanel";
 import { UnlockModal } from "@/components/calculators/UnlockModal";
@@ -707,6 +708,8 @@ export function CalcBoomApp() {
                   儲存歷史
                 </Button>
               </div>
+
+              <CalcBoomDisclaimer className="mt-4" />
             </div>
 
             {sensitivity ? <SensitivityPanel report={sensitivity} /> : null}
@@ -755,6 +758,7 @@ export function CalcBoomApp() {
                   shareUrl={calcboomShareUrl(draft)}
                 />
               </div>
+              <CalcBoomDisclaimer className="mt-4" />
             </div>
           </section>
         </div>

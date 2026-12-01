@@ -21,6 +21,10 @@ export const LEGAL_COVERED_SERVICES = [
   { name: "Nova商譽寶（NovaShield）", note: "門市好評引導與客訴防護微服務" },
   { name: "拓維空間（NovaDimension AI）", note: "AI 軟裝空間改造與擬真渲染" },
   { name: "訂閱管家", note: "個人訂閱費用管理與扣款提醒" },
+  {
+    name: "CalcBoom 算爆它",
+    note: "社交算帳與避坑神算（主站／calcboom；補充條款見該模組頁）",
+  },
 ] as const;
 
 export type LegalDocId =

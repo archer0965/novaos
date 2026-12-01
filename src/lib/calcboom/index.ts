@@ -5,3 +5,4 @@ export * from "@/lib/calcboom/unlock";
 export * from "@/lib/calcboom/state";
 export * from "@/lib/calcboom/sensitivity";
 export * from "@/lib/calcboom/actions";
+export * from "@/lib/calcboom/legal";

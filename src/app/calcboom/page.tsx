@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CalcBoomApp } from "@/components/calculators/CalcBoomApp";
+import { CalcBoomLegalFooter } from "@/components/calculators/CalcBoomLegalFooter";
 import { NovaOSHeader } from "@/components/novaos/NovaOSHeader";
 import { SiteFooter } from "@/components/site-footer";
 import { CALCBOOM_BASE_PATH, CALCBOOM_PRODUCT } from "@/lib/calcboom/constants";
@@ -62,6 +63,7 @@ export default function CalcBoomPage() {
           <CalcBoomApp />
         </Suspense>
       </main>
+      <CalcBoomLegalFooter />
       <div className="border-t border-white/10 bg-[#05070f]">
         <SiteFooter />
       </div>

@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { Loader2, Lock, X } from "lucide-react";
 import { CALCBOOM_UNLOCK_PRICE } from "@/lib/calcboom/constants";
+import {
+  CALCBOOM_PRIVACY_PATH,
+  CALCBOOM_TERMS_PATH,
+} from "@/lib/calcboom/legal";
 import { Button } from "@/components/ui/button";
 
 export function UnlockModal({
@@ -93,12 +97,27 @@ export function UnlockModal({
           </Button>
         </div>
 
-        <p className="mt-3 text-center text-[11px] text-slate-500">
-          付款走 NovaOS 主站綠界通道，
-          <Link href="/legal" className="underline-offset-2 hover:underline">
-            條款與法律中心
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
+          付款走 NovaOS 主站綠界通道。繼續即表示您知悉試算僅供參考，並可詳閱{" "}
+          <Link
+            href={CALCBOOM_TERMS_PATH}
+            className="text-cyan-300/90 underline-offset-2 hover:underline"
+          >
+            使用條款
           </Link>
           {" · "}
+          <Link
+            href={CALCBOOM_PRIVACY_PATH}
+            className="text-cyan-300/90 underline-offset-2 hover:underline"
+          >
+            隱私權聲明
+          </Link>
+          {" · "}
+          <Link href="/refund" className="underline-offset-2 hover:underline">
+            付費／退款
+          </Link>
+          。
+          <br />
           <Link href={loginHref} className="underline-offset-2 hover:underline">
             登入頁（保留計算）
           </Link>

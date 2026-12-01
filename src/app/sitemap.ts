@@ -16,6 +16,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/track",
     "/rebirth-game",
     "/calcboom",
+    "/calcboom/terms",
+    "/calcboom/privacy",
   ];
 
   return paths.map((path) => ({
