@@ -1,10 +1,11 @@
+import { AuthSessionKeeper } from "@/components/auth-session-keeper";
 import { RebirthGameClient } from "@/components/rebirth-game/rebirth-game-client";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "重生短劇放置遊戲｜拓新雲端 NovaOS",
+  title: "重生短劇放置遊戲",
   description:
     "掛機養成、境界突破與轉生天賦。未登入可本地試玩；存檔同步、排行榜與購買請登入母站帳號。",
 };
@@ -33,9 +34,12 @@ export default async function RebirthGamePage() {
   }
 
   return (
-    <RebirthGameClient
-      initialUserId={userId}
-      initialDisplayName={displayName}
-    />
+    <>
+      <AuthSessionKeeper />
+      <RebirthGameClient
+        initialUserId={userId}
+        initialDisplayName={displayName}
+      />
+    </>
   );
 }

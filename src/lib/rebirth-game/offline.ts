@@ -187,6 +187,17 @@ export function isAdFreeActive(
   return t > now;
 }
 
+/** 月卡剩餘整天數（無條件進位顯示至少 1 若仍有效） */
+export function adFreeDaysRemaining(
+  expiresAt: string | null | undefined,
+  now = Date.now()
+): number {
+  if (!isAdFreeActive(expiresAt, now)) return 0;
+  const t = Date.parse(String(expiresAt));
+  const ms = Math.max(0, t - now);
+  return Math.max(1, Math.ceil(ms / (24 * 60 * 60 * 1000)));
+}
+
 export function extendAdFreeExpiry(
   currentExpiresAt: string | null | undefined,
   days: number,

@@ -8,3 +8,4 @@ export * from "@/lib/rebirth-game/realms";
 export * from "@/lib/rebirth-game/catalog";
 export * from "@/lib/rebirth-game/fulfillment";
 export * from "@/lib/rebirth-game/profile";
+export * from "@/lib/rebirth-game/talents";

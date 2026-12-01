@@ -1,0 +1,167 @@
+"use client";
+
+import { useState } from "react";
+import { Loader2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { REBIRTH_GAME_PRODUCTS } from "@/lib/rebirth-game";
+import type { LocalSave } from "@/components/rebirth-game/types";
+
+export function ShopModal({
+  open,
+  onClose,
+  save,
+  authenticated,
+  buying,
+  onBuy,
+}: {
+  open: boolean;
+  onClose: () => void;
+  save: LocalSave;
+  authenticated: boolean;
+  buying: string | null;
+  onBuy: (
+    sku: "ad_free_monthly" | "season_pass" | "daily_pack",
+    amount?: number
+  ) => void;
+}) {
+  const [dailyAmount, setDailyAmount] = useState<number>(
+    REBIRTH_GAME_PRODUCTS.daily_pack.defaultAmount
+  );
+  if (!open) return null;
+
+  const dailySoldOut =
+    save.state.dailyPackPurchases >=
+    REBIRTH_GAME_PRODUCTS.daily_pack.dailyLimit;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        aria-label="關閉商城"
+        className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rebirth-shop-title"
+        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0b1224] p-5 shadow-2xl sm:rounded-3xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs text-amber-200/80">綠界 ECPay 小額商城</p>
+            <h2
+              id="rebirth-shop-title"
+              className="font-display text-xl text-white"
+            >
+              重生短劇特權
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white"
+            aria-label="關閉"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {!authenticated ? (
+          <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+            購買前會引導登入拓新雲端帳號；訂單帶上 module=rebirth_game。
+          </p>
+        ) : null}
+
+        <div className="mt-4 space-y-3">
+          <ShopItem
+            title={`$${REBIRTH_GAME_PRODUCTS.ad_free_monthly.amount}/月 免廣告特權月卡`}
+            blurb={REBIRTH_GAME_PRODUCTS.ad_free_monthly.blurb}
+            loading={buying === "ad_free_monthly"}
+            onBuy={() => onBuy("ad_free_monthly")}
+          />
+          <ShopItem
+            title={`$${REBIRTH_GAME_PRODUCTS.season_pass.amount}/賽季 萬界通行證`}
+            blurb={
+              save.seasonPassActive
+                ? `${REBIRTH_GAME_PRODUCTS.season_pass.blurb}（目前已啟用，可再加發加速）`
+                : REBIRTH_GAME_PRODUCTS.season_pass.blurb
+            }
+            loading={buying === "season_pass"}
+            onBuy={() => onBuy("season_pass")}
+          />
+
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="font-medium text-white">
+              ${REBIRTH_GAME_PRODUCTS.daily_pack.minAmount}～$
+              {REBIRTH_GAME_PRODUCTS.daily_pack.maxAmount}/日 限購突破包
+            </p>
+            <p className="mt-1 text-xs text-white/55">
+              {REBIRTH_GAME_PRODUCTS.daily_pack.blurb}
+            </p>
+            {dailySoldOut ? (
+              <p className="mt-3 rounded-lg bg-rose-500/15 px-3 py-2 text-sm text-rose-200">
+                已售罄 · 明日重置（台北時間）
+              </p>
+            ) : (
+              <>
+                <label className="mt-3 block text-xs text-white/50">
+                  選擇金額（NT$）
+                  <input
+                    type="range"
+                    min={REBIRTH_GAME_PRODUCTS.daily_pack.minAmount}
+                    max={REBIRTH_GAME_PRODUCTS.daily_pack.maxAmount}
+                    step={5}
+                    value={dailyAmount}
+                    onChange={(e) => setDailyAmount(Number(e.target.value))}
+                    className="mt-2 w-full accent-amber-400"
+                  />
+                  <span className="mt-1 block text-sm text-amber-200">
+                    NT${dailyAmount}
+                  </span>
+                </label>
+                <Button
+                  className="mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
+                  disabled={buying === "daily_pack"}
+                  onClick={() => onBuy("daily_pack", dailyAmount)}
+                >
+                  {buying === "daily_pack" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : null}
+                  綠界付款
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ShopItem({
+  title,
+  blurb,
+  loading,
+  onBuy,
+}: {
+  title: string;
+  blurb: string;
+  loading: boolean;
+  onBuy: () => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <p className="font-medium text-white">{title}</p>
+      <p className="mt-1 text-xs text-white/55">{blurb}</p>
+      <Button
+        className="mt-3 w-full gap-2 bg-amber-400 text-slate-950 hover:bg-amber-300"
+        disabled={loading}
+        onClick={onBuy}
+      >
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+        綠界付款
+      </Button>
+    </div>
+  );
+}

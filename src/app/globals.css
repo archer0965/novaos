@@ -230,10 +230,54 @@
   50% { transform: translateY(-8px); }
 }
 
+/* 重生短劇：事件牆與跳字 */
+@keyframes rebirth-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(1.05);
+  }
+}
+
+@keyframes rebirth-log-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rebirth-float {
+  animation: rebirth-float-up 1.15s ease-out forwards;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.rebirth-log-item {
+  animation: rebirth-log-in 0.35s ease-out both;
+}
+
+.rebirth-log-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-fade-in,
-  .animate-float {
+  .animate-float,
+  .rebirth-float,
+  .rebirth-log-item {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

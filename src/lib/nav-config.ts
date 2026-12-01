@@ -38,14 +38,22 @@ export const HUB_MASTER_MENU: {
   },
   {
     title: "產品模組",
-    items: NOVA_MODULE_IDS.map((id) => ({
-      href: NOVA_MODULES[id].href,
-      label: `${NOVA_MODULES[id].emoji} ${NOVA_MODULES[id].name}${
-        id === "pass" ? "｜帳號中心" : ""
-      }`,
-      description: NOVA_MODULES[id].blurb,
-      match: "prefix" as const,
-    })),
+    items: [
+      ...NOVA_MODULE_IDS.map((id) => ({
+        href: NOVA_MODULES[id].href,
+        label: `${NOVA_MODULES[id].emoji} ${NOVA_MODULES[id].name}${
+          id === "pass" ? "｜帳號中心" : ""
+        }`,
+        description: NOVA_MODULES[id].blurb,
+        match: "prefix" as const,
+      })),
+      {
+        href: "/rebirth-game",
+        label: "🎬 重生短劇放置遊戲",
+        description: "掛機養成、境界突破與綠界小額商城",
+        match: "prefix" as const,
+      },
+    ],
   },
   {
     title: "方案與支援",
