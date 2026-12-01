@@ -21,6 +21,7 @@ export function GrowthPanels({
   breakthrough,
   prestigePreview,
   breakthroughList,
+  disabled,
   onUpgrade,
   onBreakthrough,
   onPrestige,
@@ -40,6 +41,7 @@ export function GrowthPanels({
     pointsWithTalent: number;
   } | null;
   breakthroughList: BreakthroughRequirement[];
+  disabled?: boolean;
   onUpgrade: (track: TrackId) => void;
   onBreakthrough: () => void;
   onPrestige: () => void;
@@ -93,6 +95,7 @@ export function GrowthPanels({
                   </p>
                   <Button
                     className="mt-4 w-full bg-white text-slate-950 hover:bg-amber-200"
+                    disabled={disabled}
                     onClick={() => onUpgrade(track)}
                   >
                     升級 · {formatBigNumber(cost)}
@@ -131,7 +134,7 @@ export function GrowthPanels({
             ) : null}
             <Button
               className="mt-4 bg-rose-500 text-white hover:bg-rose-400"
-              disabled={!breakthrough?.ok}
+              disabled={disabled || !breakthrough?.ok}
               onClick={onBreakthrough}
             >
               一鍵突破
@@ -159,7 +162,7 @@ export function GrowthPanels({
             </div>
             <Button
               className="mt-4 bg-amber-400 text-slate-950 hover:bg-amber-300"
-              disabled={!prestigePreview?.ok}
+              disabled={disabled || !prestigePreview?.ok}
               onClick={onPrestige}
             >
               確認二次重生
@@ -193,6 +196,7 @@ export function GrowthPanels({
                   <Button
                     className="mt-4 w-full"
                     variant="secondary"
+                    disabled={disabled}
                     onClick={() => onTalent(track)}
                   >
                     升級 · {cost} PP

@@ -26,6 +26,7 @@ export function EventLogWall({
   freeBoostsLeft,
   seasonPassBoosts,
   adFreeActive,
+  disabled,
   onTrigger,
   onBoost,
   onDoubleClaim,
@@ -35,6 +36,7 @@ export function EventLogWall({
   freeBoostsLeft: number;
   seasonPassBoosts: number;
   adFreeActive: boolean;
+  disabled?: boolean;
   onTrigger: () => void;
   onBoost: () => void;
   onDoubleClaim: () => void;
@@ -125,6 +127,7 @@ export function EventLogWall({
             <Button
               size="lg"
               className="h-12 w-full bg-gradient-to-r from-amber-400 to-orange-500 text-base font-semibold text-slate-950 hover:from-amber-300 hover:to-orange-400"
+              disabled={disabled}
               onClick={onTrigger}
             >
               爆擊收割 · 打臉開演
@@ -133,6 +136,7 @@ export function EventLogWall({
               <Button
                 variant="secondary"
                 className="gap-1.5"
+                disabled={disabled}
                 onClick={onBoost}
               >
                 <Zap className="h-4 w-4" />
@@ -145,6 +149,7 @@ export function EventLogWall({
               <Button
                 variant="outline"
                 className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                disabled={disabled}
                 onClick={onDoubleClaim}
               >
                 {adFreeActive ? "雙倍領取（月卡）" : "雙倍領取"}

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AuthSessionKeeper } from "@/components/auth-session-keeper";
 import { RebirthGameClient } from "@/components/rebirth-game/rebirth-game-client";
 import { createClient } from "@/lib/supabase/server";
@@ -36,10 +37,18 @@ export default async function RebirthGamePage() {
   return (
     <>
       <AuthSessionKeeper />
-      <RebirthGameClient
-        initialUserId={userId}
-        initialDisplayName={displayName}
-      />
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#05070f] text-amber-200/80">
+            載入重生短劇…
+          </div>
+        }
+      >
+        <RebirthGameClient
+          initialUserId={userId}
+          initialDisplayName={displayName}
+        />
+      </Suspense>
     </>
   );
 }

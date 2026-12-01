@@ -33,6 +33,8 @@ export const config = {
     "/admin/:path*",
     "/novashield/admin",
     "/novashield/admin/:path*",
+    "/rebirth-game",
+    "/rebirth-game/:path*",
     "/subkeeper",
     "/login",
     "/signup",

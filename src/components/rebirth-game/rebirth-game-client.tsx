@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { GlobalNavbar } from "@/components/global-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { EventLogWall } from "@/components/rebirth-game/event-log-wall";
@@ -18,7 +21,20 @@ export function RebirthGameClient({
   initialUserId: string | null;
   initialDisplayName: string | null;
 }) {
+  const searchParams = useSearchParams();
   const game = useRebirthGame({ initialUserId, initialDisplayName });
+
+  useEffect(() => {
+    const paid = searchParams.get("paid");
+    const sku = searchParams.get("sku");
+    if (paid === "pending") {
+      toast.message(
+        sku
+          ? `綠界付款處理中（${sku}）。成功後權益會由 Webhook 入帳，請稍後按「重新載入伺服器存檔」。`
+          : "綠界付款處理中。成功後請重新載入伺服器存檔確認權益。"
+      );
+    }
+  }, [searchParams]);
 
   if (!game.save || !game.rates) {
     return (
@@ -40,8 +56,10 @@ export function RebirthGameClient({
         <StatusHud
           save={game.save}
           rates={game.rates}
+          totalRate={game.totalRate}
           authenticated={game.authenticated}
           syncing={game.syncing}
+          actionPending={game.actionPending}
           onSync={() => void game.syncToCloud()}
           onOpenShop={() => game.setShopOpen(true)}
         />
@@ -52,8 +70,9 @@ export function RebirthGameClient({
           freeBoostsLeft={game.freeBoostsLeft}
           seasonPassBoosts={game.save.state.seasonPassBoosts}
           adFreeActive={isAdFreeActive(game.save.adFreeExpiresAt)}
-          onTrigger={game.onTrigger}
-          onBoost={game.onBoost}
+          disabled={game.actionPending}
+          onTrigger={() => void game.onTrigger()}
+          onBoost={() => void game.onBoost()}
           onDoubleClaim={game.onDoubleClaim}
         />
 
@@ -63,10 +82,11 @@ export function RebirthGameClient({
           breakthrough={game.breakthrough}
           prestigePreview={game.prestigePreview}
           breakthroughList={game.breakthroughList}
-          onUpgrade={game.upgrade}
-          onBreakthrough={game.onBreakthrough}
-          onPrestige={game.onPrestige}
-          onTalent={game.onTalent}
+          disabled={game.actionPending}
+          onUpgrade={(track) => void game.upgrade(track)}
+          onBreakthrough={() => void game.onBreakthrough()}
+          onPrestige={() => void game.onPrestige()}
+          onTalent={(track) => void game.onTalent(track)}
         />
 
         <LeaderboardPanel

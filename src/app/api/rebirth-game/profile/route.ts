@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createDefaultGameState,
   ensureGameProfile,
+  mapGameProfileRow,
 } from "@/lib/rebirth-game";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -133,7 +134,6 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const { mapGameProfileRow } = await import("@/lib/rebirth-game/profile");
     return NextResponse.json({
       authenticated: true,
       userId: user.id,

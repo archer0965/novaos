@@ -55,10 +55,39 @@ export function mapGameProfileRow(row: Record<string, unknown>): GameProfileRow 
   };
 }
 
+/**
+ * 綠界冪等表 ecpay_processed_trades.seller_id → profiles.id。
+ * Google／Email 登入理論上會由 handle_new_user 建 profiles；此處再保險一次。
+ */
+export async function ensureHubProfile(input: {
+  userId: string;
+  displayName?: string | null;
+}): Promise<void> {
+  const admin = createAdminClient();
+  const { data: existing, error: readError } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", input.userId)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+  if (existing) return;
+
+  const shopName = (input.displayName || "").trim().slice(0, 80);
+  const { error: insertError } = await admin.from("profiles").insert({
+    id: input.userId,
+    shop_name: shopName,
+  });
+  if (insertError && insertError.code !== "23505") {
+    throw new Error(insertError.message);
+  }
+}
+
 export async function ensureGameProfile(input: {
   userId: string;
   displayName?: string | null;
 }): Promise<GameProfileRow> {
+  await ensureHubProfile(input);
+
   const admin = createAdminClient();
   const { data: existing, error: readError } = await admin
     .from("game_profiles")

@@ -15,15 +15,19 @@ import { cn } from "@/lib/utils";
 export function StatusHud({
   save,
   rates,
+  totalRate,
   authenticated,
   syncing,
+  actionPending,
   onSync,
   onOpenShop,
 }: {
   save: LocalSave;
   rates: Record<TrackId, number> | null;
+  totalRate: number;
   authenticated: boolean;
   syncing: boolean;
+  actionPending?: boolean;
   onSync: () => void;
   onOpenShop: () => void;
 }) {
@@ -104,16 +108,17 @@ export function StatusHud({
               size="sm"
               variant="secondary"
               className="gap-1.5"
-              disabled={syncing}
+              disabled={syncing || actionPending}
               onClick={onSync}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {syncing ? "同步中…" : "同步雲端"}
+              {syncing ? "同步中…" : "重新載入伺服器存檔"}
             </Button>
           )}
           <Button
             size="sm"
             className="gap-1.5 bg-sky-500 text-white hover:bg-sky-400"
+            disabled={actionPending}
             onClick={onOpenShop}
           >
             <ShoppingBag className="h-3.5 w-3.5" />
@@ -131,6 +136,7 @@ export function StatusHud({
         <Pill>
           {authenticated ? "已登入 · 可上榜／購買" : "訪客試玩 · 購買需登入"}
         </Pill>
+        <Pill>總產出 +{formatBigNumber(totalRate)}/秒</Pill>
       </div>
 
       <div className="relative mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
