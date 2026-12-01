@@ -6,7 +6,6 @@ import {
   isZeroAssetShellState,
   normalizeGameState,
   normalizeTalentLevels,
-  STARTER_ASSETS,
   totalAssets,
   withStarterAssets,
   type RebirthGameState,

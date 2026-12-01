@@ -139,9 +139,10 @@ export function LocalSoloGame() {
     setSave(initial);
   }, []);
 
+  const saveReady = Boolean(save);
   // 1Hz tick
   useEffect(() => {
-    if (!save) return;
+    if (!saveReady) return;
     const id = window.setInterval(() => {
       setSave((prev) => {
         if (!prev) return prev;
@@ -157,7 +158,7 @@ export function LocalSoloGame() {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [Boolean(save)]);
+  }, [saveReady]);
 
   const total = useMemo(() => {
     if (!save) return 0;

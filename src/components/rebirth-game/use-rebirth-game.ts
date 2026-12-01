@@ -514,13 +514,14 @@ export function useRebirthGame(input: {
   // 軟累積：每秒把 +N/秒 反映到畫面，避免「產出有數字、資產卡 0」的錯覺
   // 以 lastSettledAt 為錨，不改動權威存檔；真正入帳仍靠 settle／打臉／加速
   const [accrualTick, setAccrualTick] = useState(0);
+  const saveReady = Boolean(save);
   useEffect(() => {
-    if (!save) return;
+    if (!saveReady) return;
     const id = window.setInterval(() => {
       setAccrualTick((n) => n + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [Boolean(save)]);
+  }, [saveReady]);
 
   const viewSave = useMemo(() => {
     if (!save) return null;
