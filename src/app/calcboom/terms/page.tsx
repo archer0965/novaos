@@ -10,6 +10,8 @@ import {
   CALCBOOM_TERMS_PATH,
 } from "@/lib/calcboom/legal";
 import {
+  CALCBOOM_OG_IMAGE,
+  CALCBOOM_OG_IMAGE_ALT,
   CALCBOOM_PRODUCT,
   CALCBOOM_UNLOCK_PRICE,
 } from "@/lib/calcboom/constants";
@@ -25,6 +27,18 @@ export const metadata: Metadata = {
     title: `${CALCBOOM_PRODUCT.name} 使用條款`,
     description:
       "試算僅供參考；付費解鎖與資料使用請詳閱本條款與隱私權聲明。",
+    images: [
+      {
+        url: CALCBOOM_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: CALCBOOM_OG_IMAGE_ALT,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [CALCBOOM_OG_IMAGE],
   },
 };
 

@@ -16,6 +16,11 @@ export const CALCBOOM_PRODUCT = {
   blurb: "網購代購、副業時薪、訂閱隱形成本——算出真相、產出爆款圖卡。",
 } as const;
 
+/** Open Graph / Twitter 分享圖（1200×630）。Bump v 當圖檔更新。 */
+export const CALCBOOM_OG_IMAGE = "/og-calcboom.jpg?v=20260302";
+export const CALCBOOM_OG_IMAGE_ALT =
+  "CalcBoom 算爆它｜這筆 OG／分期到底有沒有虧？一鍵算出真實入手價與隱藏陷阱";
+
 export function calcboomLoginPath(next = CALCBOOM_BASE_PATH): string {
   return `/login?next=${encodeURIComponent(next)}`;
 }

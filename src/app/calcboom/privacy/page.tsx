@@ -8,7 +8,11 @@ import {
   CALCBOOM_PRIVACY_PATH,
   CALCBOOM_TERMS_PATH,
 } from "@/lib/calcboom/legal";
-import { CALCBOOM_PRODUCT } from "@/lib/calcboom/constants";
+import {
+  CALCBOOM_OG_IMAGE,
+  CALCBOOM_OG_IMAGE_ALT,
+  CALCBOOM_PRODUCT,
+} from "@/lib/calcboom/constants";
 import { PRODUCTION_URL, siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,6 +25,18 @@ export const metadata: Metadata = {
     title: `${CALCBOOM_PRODUCT.name} 隱私權聲明`,
     description:
       "說明輸入參數、紀錄儲存、分享連結與 NovaOS 統一帳號／金流之資料使用方式。",
+    images: [
+      {
+        url: CALCBOOM_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: CALCBOOM_OG_IMAGE_ALT,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [CALCBOOM_OG_IMAGE],
   },
 };
 
