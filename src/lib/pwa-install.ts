@@ -34,8 +34,6 @@ export function shouldOfferInstallOnPath(pathname: string): boolean {
   if (pathname.startsWith("/shop/")) return false;
   if (pathname.startsWith("/p/")) return false;
   if (pathname.startsWith("/pay/")) return false;
-  // 重生短劇純前端單機頁：避免安裝提示蓋住遊戲 HUD
-  if (pathname.startsWith("/rebirth-game")) return false;
   // Product pages: /{username}/{productId}
   const parts = pathname.split("/").filter(Boolean);
   if (
