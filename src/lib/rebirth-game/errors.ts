@@ -79,18 +79,31 @@ export function formatClientActionError(data: {
   error?: unknown;
   code?: unknown;
   detail?: unknown;
+  message?: unknown;
 }): string {
   const code = typeof data.code === "string" ? data.code : "";
-  const error =
+  let error =
     typeof data.error === "string" && data.error
       ? data.error
-      : "伺服器拒絕此動作";
+      : typeof data.message === "string" && data.message
+        ? data.message
+        : "伺服器拒絕此動作";
   const detail =
     typeof data.detail === "string" && data.detail && data.detail !== error
       ? data.detail
       : "";
-  if (code && detail) return `${error} [${code}]（${detail}）`;
-  if (code) return `${error} [${code}]`;
-  if (detail) return `${error}（${detail}）`;
+
+  // 舊版 API 只回「遊戲動作失敗」→ 強制附上 code／detail 方便除錯
+  if (error === "遊戲動作失敗") {
+    if (detail) error = `遊戲動作失敗：${detail}`;
+    else if (code) error = `遊戲動作失敗 [${code}]`;
+  }
+
+  if (code && !error.includes(`[${code}]`)) {
+    return detail && !error.includes(detail)
+      ? `${error} [${code}]（${detail}）`
+      : `${error} [${code}]`;
+  }
+  if (detail && !error.includes(detail)) return `${error}（${detail}）`;
   return error;
 }

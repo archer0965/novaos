@@ -3,11 +3,12 @@ import { realmTitle } from "@/lib/rebirth-game/constants";
 import { classifyGameError } from "@/lib/rebirth-game/errors";
 import {
   createDefaultGameState,
-  isEmptyFreshGameState,
+  isZeroAssetShellState,
   normalizeGameState,
   normalizeTalentLevels,
   STARTER_ASSETS,
   totalAssets,
+  withStarterAssets,
   type RebirthGameState,
   type TalentLevels,
 } from "@/lib/rebirth-game/game-state";
@@ -97,6 +98,10 @@ function scoresFromStarterState(state: RebirthGameState) {
   };
 }
 
+/**
+ * 救援全 0 空殼：等級／資產皆 0 且未轉生時補發新手包。
+ * 不因 guestMergedAt／lastTriggerAt 擋下——舊版曾把空檔標成已合併。
+ */
 async function grantStarterKitIfEmpty(
   admin: ReturnType<typeof createAdminClient>,
   row: GameProfileRow
@@ -104,17 +109,12 @@ async function grantStarterKitIfEmpty(
   if (
     row.prestige_count > 0 ||
     row.prestige_points > 0 ||
-    !isEmptyFreshGameState(row.game_state)
+    !isZeroAssetShellState(row.game_state)
   ) {
     return row;
   }
 
-  const state: RebirthGameState = {
-    ...row.game_state,
-    wealthAssets: STARTER_ASSETS.wealth,
-    ghostAssets: STARTER_ASSETS.ghost,
-    beastAssets: STARTER_ASSETS.beast,
-  };
+  const state = withStarterAssets(row.game_state);
   const scores = scoresFromStarterState(state);
   const { data, error } = await admin
     .from("game_profiles")
@@ -127,6 +127,10 @@ async function grantStarterKitIfEmpty(
     .maybeSingle();
 
   if (error || !data) {
+    console.warn(
+      "[rebirth-game] starter kit persist failed; returning in-memory heal",
+      error?.message
+    );
     // 補發失敗不阻擋讀檔：回傳記憶體內含新手包的狀態
     return {
       ...row,

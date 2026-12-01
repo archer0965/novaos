@@ -35,11 +35,13 @@ import {
 } from "@/lib/rebirth-game/talents";
 import { upgradeCost, totalProductionPerSecond } from "@/lib/rebirth-game/economy";
 import {
+  isZeroAssetShellState,
   levelsMap,
   normalizeGameState,
   normalizeTalentLevels,
   taipeiDateString,
   totalAssets,
+  withStarterAssets,
   type RebirthGameState,
   type TalentLevels,
 } from "@/lib/rebirth-game/game-state";
@@ -346,6 +348,14 @@ export async function applyServerGameAction(input: {
     normalizeGameState(existing.game_state, now),
     now
   );
+  // 動作路徑再保一次：舊雲端全 0 空殼當場補新手包，避免升級／打臉卡死
+  if (
+    existing.prestige_count === 0 &&
+    existing.prestige_points === 0 &&
+    isZeroAssetShellState(state)
+  ) {
+    state = withStarterAssets(state);
+  }
   let talents = normalizeTalentLevels(existing.talent_levels);
   let prestigePoints = existing.prestige_points;
   let prestigeCount = existing.prestige_count;
@@ -354,9 +364,17 @@ export async function applyServerGameAction(input: {
   const meta = readMeta(state);
   const result: Record<string, unknown> = {};
 
-  // 讀取／確認類動作不佔寫入節流額度
-  if (input.action !== "check_daily_pack" && input.action !== "ack_terms") {
+  // 讀取／確認／離線結算：不套用「最短間隔」節流（合併後自動結算常撞上）
+  // 仍保留每秒／每分鐘上限於其他寫入動作
+  if (
+    input.action !== "check_daily_pack" &&
+    input.action !== "ack_terms" &&
+    input.action !== "settle_offline"
+  ) {
     enforceActionThrottle(meta, now);
+  } else if (input.action === "settle_offline") {
+    // settle 只記 lastActionAt，不擋自動結算
+    meta.lastActionAt = now.toISOString();
   }
 
   switch (input.action) {

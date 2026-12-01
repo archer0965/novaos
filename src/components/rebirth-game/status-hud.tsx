@@ -163,7 +163,7 @@ export function StatusHud({
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
               <span className="truncate">
-                {syncing ? "同步中…" : "重新載入"}
+                {syncing ? "同步中…" : "重新載入伺服器存檔"}
               </span>
             </Button>
           )}

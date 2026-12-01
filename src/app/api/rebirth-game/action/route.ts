@@ -137,12 +137,13 @@ export async function POST(request: Request) {
     }
     const classified = classifyGameError(error);
     console.error("[rebirth-game/action]", classified.code, error);
+    // 永遠回傳可診斷的中文 error + code + detail（避免前端只看到「遊戲動作失敗」）
     return jsonWithGameHeaders(
       request,
       {
         error: classified.message,
         code: classified.code,
-        detail: classified.detail,
+        detail: classified.detail || classified.message,
       },
       { status: 500 }
     );

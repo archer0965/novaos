@@ -75,4 +75,13 @@ select * from public.game_leaderboard order by total_score desc limit 10;
 | `AUTH_REQUIRED` | 未登入 | 走 `/login?next=/rebirth-game` |
 | `ORIGIN_DENIED` | 來源被拒 | 僅允許 paycheck.com.de／本機 |
 
-前端在雲端失敗時會：**保留本地可玩**、顯示診斷橫幅，打臉改本地 fallback，不卡死畫面。
+前端在雲端失敗時會：**保留本地可玩**、顯示診斷橫幅（含 `error`/`code`/`detail`），打臉改本地 fallback，不卡死畫面。
+
+## 「遊戲動作失敗」＋數值全 0
+
+常見成因：
+
+1. **舊版 API** 只回 `{ error: "遊戲動作失敗" }` 不含 detail → 已改為 `classifyGameError` 回傳中文原因 + `code` + `detail`。
+2. **雲端 `game_profiles` 空殼**（三系資產皆 0）→ `ensureGameProfile` / `grantStarterKitIfEmpty` 會補發 `STARTER_ASSETS`；動作路徑也會 `withStarterAssets`。
+3. **自動 `settle_offline` 撞上合併後節流** → `settle_offline` 已排除最短間隔節流。
+4. **畫面 +N/秒 但資產 0** → 產出公式在 Lv.0 仍有基底；資產需結算／打臉入帳。前端另有軟累積顯示，並在「重新載入伺服器存檔」後再自動結算一次。

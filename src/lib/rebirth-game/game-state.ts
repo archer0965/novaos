@@ -66,7 +66,7 @@ export function taipeiDateString(date = new Date()): string {
 
 /** 新手開局資產（可立刻打臉／升級／體驗十連召喚，避免全 0 空殼） */
 export const STARTER_ASSETS = {
-  wealth: 200,
+  wealth: 500,
   ghost: 8000,
   beast: 8000,
 } as const;
@@ -94,18 +94,41 @@ export function createDefaultGameState(
   };
 }
 
-/** 雲端空殼存檔（三系等級與資產全 0、未合併）→ 補發新手包 */
-export function isEmptyFreshGameState(state: RebirthGameState): boolean {
+/**
+ * 三系等級與資產皆為 0 的空殼（不論 authority 旗標）。
+ * 用於補發新手包——即使曾誤寫 guestMergedAt 也要救回。
+ */
+export function isZeroAssetShellState(state: RebirthGameState): boolean {
   return (
     state.wealthLevel === 0 &&
     state.ghostLevel === 0 &&
     state.beastLevel === 0 &&
     state.wealthAssets === 0 &&
     state.ghostAssets === 0 &&
-    state.beastAssets === 0 &&
+    state.beastAssets === 0
+  );
+}
+
+/** 雲端空殼存檔（三系等級與資產全 0、未合併）→ 合併邏輯用 */
+export function isEmptyFreshGameState(state: RebirthGameState): boolean {
+  return (
+    isZeroAssetShellState(state) &&
     !state.authority?.guestMergedAt &&
     !state.authority?.lastTriggerAt
   );
+}
+
+/** 把空殼狀態補上新手資產（保留 authority／gacha／日期欄位） */
+export function withStarterAssets(
+  state: RebirthGameState
+): RebirthGameState {
+  if (!isZeroAssetShellState(state)) return state;
+  return {
+    ...state,
+    wealthAssets: STARTER_ASSETS.wealth,
+    ghostAssets: STARTER_ASSETS.ghost,
+    beastAssets: STARTER_ASSETS.beast,
+  };
 }
 
 function asObject(raw: unknown): Record<string, unknown> {
@@ -196,13 +219,26 @@ export function normalizeGameState(
         }
       : undefined;
 
+  // 缺欄位時用 defaults（含新手包）；明確寫入 0 仍保留 0（之後由 withStarterAssets 救援）
+  const hasAssetFields =
+    "wealthAssets" in obj || "ghostAssets" in obj || "beastAssets" in obj;
+
   return {
     wealthLevel: Math.max(0, Math.floor(sanitizeNumber(obj.wealthLevel, 0))),
     ghostLevel: Math.max(0, Math.floor(sanitizeNumber(obj.ghostLevel, 0))),
     beastLevel: Math.max(0, Math.floor(sanitizeNumber(obj.beastLevel, 0))),
-    wealthAssets: clampNonNegative(obj.wealthAssets, 0),
-    ghostAssets: clampNonNegative(obj.ghostAssets, 0),
-    beastAssets: clampNonNegative(obj.beastAssets, 0),
+    wealthAssets: clampNonNegative(
+      obj.wealthAssets,
+      hasAssetFields ? 0 : defaults.wealthAssets
+    ),
+    ghostAssets: clampNonNegative(
+      obj.ghostAssets,
+      hasAssetFields ? 0 : defaults.ghostAssets
+    ),
+    beastAssets: clampNonNegative(
+      obj.beastAssets,
+      hasAssetFields ? 0 : defaults.beastAssets
+    ),
     lastSettledAt:
       typeof obj.lastSettledAt === "string" && obj.lastSettledAt
         ? obj.lastSettledAt

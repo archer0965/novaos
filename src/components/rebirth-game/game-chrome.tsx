@@ -125,11 +125,13 @@ export function GameTopBar({
             <Button
               size="sm"
               variant="secondary"
-              className="rebirth-touch h-9 px-2.5"
+              className="rebirth-touch h-9 max-w-[9.5rem] px-2.5"
               disabled={syncing || actionPending}
               onClick={onSync}
             >
-              {syncing ? "…" : "同步"}
+              <span className="truncate">
+                {syncing ? "同步中…" : "重新載入伺服器存檔"}
+              </span>
             </Button>
           )}
         </div>
