@@ -9,6 +9,12 @@ import { createClient } from "@/lib/supabase/client";
  */
 export function AuthSessionKeeper() {
   useEffect(() => {
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      return;
+    }
     const supabase = createClient();
     let lastResumeAt = 0;
     const RESUME_COOLDOWN_MS = 12_000;

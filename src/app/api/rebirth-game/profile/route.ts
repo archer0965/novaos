@@ -5,6 +5,7 @@ import {
   mapGameProfileRow,
   rebirthGameLoginPath,
 } from "@/lib/rebirth-game";
+import { classifyGameError } from "@/lib/rebirth-game/errors";
 import {
   clientIpFromRequest,
   consumeRateLimit,
@@ -74,10 +75,15 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    console.error("[rebirth-game/profile GET]", error);
+    const classified = classifyGameError(error);
+    console.error("[rebirth-game/profile GET]", classified.code, error);
     return jsonWithGameHeaders(
       request,
-      { error: "無法讀取遊戲存檔" },
+      {
+        error: classified.message,
+        code: classified.code,
+        detail: classified.detail,
+      },
       { status: 500 }
     );
   }

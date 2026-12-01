@@ -14,6 +14,7 @@ import {
   createDefaultGameState,
   formatBigNumber,
   isAdFreeActive,
+  isZeroAssetShellState,
   levelsMap,
   listBreakthroughRequirements,
   productionRate,
@@ -31,11 +32,13 @@ import {
   TRACK_LABELS,
   TRIGGER_BURST_SECONDS,
   createDefaultGachaState,
+  formatClientActionError,
   hasLocalTermsAck,
   normalizeGachaState,
   performSummon,
   setLocalTermsAck,
   upgradeCost,
+  withStarterAssets,
   type GachaPoolId,
   type GameProfileRow,
   type SummonPullResult,
@@ -75,10 +78,16 @@ function loadLocal(displayName?: string | null): LocalSave {
     const raw = readGuestSaveRaw();
     if (!raw) return defaultSave(displayName);
     const parsed = JSON.parse(raw) as LocalSave;
+    const mergedState = {
+      ...createDefaultGameState(),
+      ...parsed.state,
+    };
+    // 舊版空殼存檔（全 0）補發新手資產，避免進站全 0
+    const healed = withStarterAssets(mergedState);
     return {
       ...defaultSave(displayName),
       ...parsed,
-      state: { ...createDefaultGameState(), ...parsed.state },
+      state: healed,
       talents: parsed.talents || { wealth: 0, ghost: 0, beast: 0 },
       displayName: parsed.displayName || displayName?.trim() || "旅人",
     };
@@ -88,6 +97,13 @@ function loadLocal(displayName?: string | null): LocalSave {
 }
 
 function profileToSave(p: GameProfileRow, fallbackName: string): LocalSave {
+  // 雲端舊空殼（全 0）前端也先補新手包，避免畫面卡 0；伺服器 ensure 會持久化
+  const state =
+    p.prestige_count === 0 &&
+    p.prestige_points === 0 &&
+    isZeroAssetShellState(p.game_state)
+      ? withStarterAssets(p.game_state)
+      : p.game_state;
   return {
     displayName: p.display_name || fallbackName,
     realmStage: p.realm_stage,
@@ -95,7 +111,7 @@ function profileToSave(p: GameProfileRow, fallbackName: string): LocalSave {
     prestigeCount: p.prestige_count,
     prestigePoints: p.prestige_points,
     talents: p.talent_levels,
-    state: p.game_state,
+    state,
     adFreeExpiresAt: p.ad_free_expires_at,
     seasonPassActive: p.season_pass_active,
   };
@@ -128,13 +144,17 @@ export function useRebirthGame(input: {
   const [termsAcked, setTermsAcked] = useState(false);
   const [lastPulls, setLastPulls] = useState<SummonPullResult[] | null>(null);
   const [actionPending, setActionPending] = useState(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [lastBurstText, setLastBurstText] = useState<string | null>(null);
   const settledOnce = useRef(false);
   const triggerLock = useRef(false);
   const mergeAttempted = useRef(false);
   const termsPrompted = useRef(false);
+  const openingSeeded = useRef(false);
+  const cloudErrorToasted = useRef(false);
 
   const pushEvent = useCallback((event: DramaEvent) => {
-    setEvents((prev) => [event, ...prev].slice(0, 40));
+    setEvents((prev) => [event, ...prev].slice(0, 24));
   }, []);
 
   const pushFloat = useCallback(
@@ -147,10 +167,10 @@ export function useRebirthGame(input: {
         x: x + (Math.random() * 16 - 8),
         y: y + (Math.random() * 10 - 5),
       };
-      setFloats((prev) => [...prev, item].slice(-12));
+      setFloats((prev) => [...prev, item].slice(-6));
       window.setTimeout(() => {
         setFloats((prev) => prev.filter((f) => f.id !== id));
-      }, 1200);
+      }, 1100);
     },
     []
   );
@@ -204,13 +224,24 @@ export function useRebirthGame(input: {
           count: extras?.count,
         }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+        detail?: string;
+        profile?: GameProfileRow;
+        result?: Record<string, unknown>;
+      };
       if (!res.ok) {
-        throw new Error(data.error || "伺服器拒絕此動作");
+        const message = formatClientActionError(data);
+        setCloudError(message);
+        const err = new Error(message) as Error & { code?: string };
+        err.code = data.code;
+        throw err;
       }
+      setCloudError(null);
       if (data.profile) {
         applyServerProfile(
-          data.profile as GameProfileRow,
+          data.profile,
           input.initialDisplayName || "旅人"
         );
       }
@@ -222,6 +253,36 @@ export function useRebirthGame(input: {
     [applyServerProfile, input.initialDisplayName]
   );
 
+  const applyLocalTriggerBurst = useCallback(() => {
+    setSave((prev) => {
+      if (!prev) return prev;
+      const burst =
+        totalProductionPerSecond({
+          levels: levelsMap(prev.state),
+          talents: prev.talents,
+          prestigePoints: prev.prestigePoints,
+          seasonPassActive: prev.seasonPassActive,
+        }) * TRIGGER_BURST_SECONDS;
+      const share = burst / TRACK_IDS.length;
+      const track = TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
+      const text = `+${formatBigNumber(burst)}`;
+      setLastBurstText(text);
+      queueMicrotask(() => {
+        pushFloat(text, track);
+        pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
+      });
+      return {
+        ...prev,
+        state: {
+          ...prev.state,
+          wealthAssets: prev.state.wealthAssets + share,
+          ghostAssets: prev.state.ghostAssets + share,
+          beastAssets: prev.state.beastAssets + share,
+        },
+      };
+    });
+  }, [pushEvent, pushFloat]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -229,12 +290,6 @@ export function useRebirthGame(input: {
       if (!authenticated) {
         if (!cancelled) {
           setSave(local);
-          pushEvent(
-            createDramaEvent("system", {
-              title: "本地試玩",
-              body: "未登入亦可體驗。登入後會安全合併，之後以伺服器存檔為準。",
-            })
-          );
         }
         return;
       }
@@ -261,6 +316,7 @@ export function useRebirthGame(input: {
           const mergeData = await mergeRes.json();
           if (mergeRes.ok && mergeData.profile) {
             if (!cancelled) {
+              setCloudError(null);
               applyServerProfile(
                 mergeData.profile as GameProfileRow,
                 input.initialDisplayName || "旅人"
@@ -283,14 +339,20 @@ export function useRebirthGame(input: {
           }
           // 合併失敗：保留訪客本地，不拿空雲端覆蓋
           if (!cancelled) {
+            const message = formatClientActionError(mergeData);
+            setCloudError(message);
             setSave(local);
             persistGuestSave(local);
             pushEvent(
               createDramaEvent("system", {
-                title: "合併暫緩",
-                body: "雲端合併失敗，已保留本地試玩進度。請稍後按「重新載入伺服器存檔」再試。",
+                title: "合併暫緩 · 本地可玩",
+                body: `${message}。已保留本地試玩進度，打臉仍可繼續。`,
               })
             );
+            if (!cloudErrorToasted.current) {
+              cloudErrorToasted.current = true;
+              toast.error(message);
+            }
           }
           return;
         }
@@ -350,7 +412,7 @@ export function useRebirthGame(input: {
   }, [save]);
 
   const settleOfflineLocal = useCallback(
-    (claimDouble = false) => {
+    (claimDouble = false, opts?: { quiet?: boolean }) => {
       setSave((prev) => {
         if (!prev) return prev;
         const result = computeOfflineEarnings({
@@ -375,8 +437,10 @@ export function useRebirthGame(input: {
               body: `掛機結算獲得 ${formatBigNumber(result.gainedTotal)}`,
             })
           );
-          toast.success(`結算 ${formatBigNumber(result.gainedTotal)}`);
-        } else {
+          if (!opts?.quiet) {
+            toast.success(`結算 ${formatBigNumber(result.gainedTotal)}`);
+          }
+        } else if (!opts?.quiet) {
           toast.message("目前沒有可結算的離線收益");
         }
         return { ...prev, state: result.state };
@@ -386,13 +450,13 @@ export function useRebirthGame(input: {
   );
 
   const settleOffline = useCallback(
-    async (claimDouble = false) => {
+    async (claimDouble = false, opts?: { auto?: boolean }) => {
       if (!authenticated) {
         settleOfflineLocal(claimDouble);
         return;
       }
       try {
-        setActionPending(true);
+        if (!opts?.auto) setActionPending(true);
         const data = await runServerAction("settle_offline", { claimDouble });
         const gained = Number(data.result.gainedTotal) || 0;
         if (gained > 0) {
@@ -411,13 +475,21 @@ export function useRebirthGame(input: {
             })
           );
           toast.success(`結算 ${formatBigNumber(gained)}`);
-        } else {
+        } else if (!opts?.auto) {
           toast.message("目前沒有可結算的離線收益");
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "結算失敗");
+        // 伺服器失敗時不卡死：本地結算 + 診斷訊息
+        settleOfflineLocal(claimDouble, { quiet: Boolean(opts?.auto) });
+        const message =
+          error instanceof Error ? error.message : "結算失敗";
+        setCloudError(message);
+        if (!opts?.auto || !cloudErrorToasted.current) {
+          cloudErrorToasted.current = true;
+          toast.error(message);
+        }
       } finally {
-        setActionPending(false);
+        if (!opts?.auto) setActionPending(false);
       }
     },
     [
@@ -432,11 +504,84 @@ export function useRebirthGame(input: {
   useEffect(() => {
     if (!save || settledOnce.current) return;
     settledOnce.current = true;
+    // 略延遲：等 merge／profile 寫入 lastActionAt 後再結算，並讓空殼補包先生效
     const t = window.setTimeout(() => {
-      void settleOffline(false);
-    }, 250);
+      void settleOffline(false, { auto: true });
+    }, 400);
     return () => window.clearTimeout(t);
   }, [save, settleOffline]);
+
+  // 軟累積：每秒把 +N/秒 反映到畫面，避免「產出有數字、資產卡 0」的錯覺
+  // 以 lastSettledAt 為錨，不改動權威存檔；真正入帳仍靠 settle／打臉／加速
+  const [accrualTick, setAccrualTick] = useState(0);
+  useEffect(() => {
+    if (!save) return;
+    const id = window.setInterval(() => {
+      setAccrualTick((n) => n + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [Boolean(save)]);
+
+  const viewSave = useMemo(() => {
+    if (!save) return null;
+    void accrualTick;
+    const ratesNow = {
+      wealth: productionRate({
+        track: "wealth",
+        level: save.state.wealthLevel,
+        prestigeMultiplier: prestigeMultiplierFromPoints(save.prestigePoints),
+        buffMultiplier: resolveBuffMultiplier({
+          seasonPassActive: save.seasonPassActive,
+        }) * talentMultiplier(save.talents, "wealth"),
+      }),
+      ghost: productionRate({
+        track: "ghost",
+        level: save.state.ghostLevel,
+        prestigeMultiplier: prestigeMultiplierFromPoints(save.prestigePoints),
+        buffMultiplier: resolveBuffMultiplier({
+          seasonPassActive: save.seasonPassActive,
+        }) * talentMultiplier(save.talents, "ghost"),
+      }),
+      beast: productionRate({
+        track: "beast",
+        level: save.state.beastLevel,
+        prestigeMultiplier: prestigeMultiplierFromPoints(save.prestigePoints),
+        buffMultiplier: resolveBuffMultiplier({
+          seasonPassActive: save.seasonPassActive,
+        }) * talentMultiplier(save.talents, "beast"),
+      }),
+    };
+    const last = Date.parse(save.state.lastSettledAt);
+    const elapsedSec = Number.isFinite(last)
+      ? Math.max(0, (Date.now() - last) / 1000)
+      : 0;
+    // 軟顯示上限 2 小時，避免長掛機數字膨脹過頭（真實結算仍走 offline 公式）
+    const soft = Math.min(elapsedSec, 2 * 3600);
+    if (soft < 0.5) return save;
+    return {
+      ...save,
+      state: {
+        ...save.state,
+        wealthAssets: save.state.wealthAssets + ratesNow.wealth * soft,
+        ghostAssets: save.state.ghostAssets + ratesNow.ghost * soft,
+        beastAssets: save.state.beastAssets + ratesNow.beast * soft,
+      },
+    };
+  }, [save, accrualTick]);
+
+  useEffect(() => {
+    if (!save || openingSeeded.current) return;
+    openingSeeded.current = true;
+    pushEvent(
+      createDramaEvent("system", {
+        title: "萬界開幕",
+        body: "短劇現場連線——點下方「猛擊打臉」立刻爆出神豪／御鬼／御獸高光。",
+      })
+    );
+    pushEvent(createDramaEvent("wealth"));
+    pushEvent(createDramaEvent("ghost"));
+    pushEvent(createDramaEvent("beast"));
+  }, [save, pushEvent]);
 
   const rates = useMemo(() => {
     if (!save) return null;
@@ -610,39 +755,31 @@ export function useRebirthGame(input: {
         const gained = Number(data.result.gainedTotal) || 0;
         const track =
           TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
-        pushFloat(`+${formatBigNumber(gained)}`, track);
+        const text = `+${formatBigNumber(gained)}`;
+        setLastBurstText(text);
+        pushFloat(text, track);
         pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
       } catch (error) {
-        if (error instanceof Error && !/過快|上限/.test(error.message)) {
-          toast.error(error.message);
+        const message =
+          error instanceof Error ? error.message : "打臉失敗";
+        const code =
+          error && typeof error === "object" && "code" in error
+            ? String((error as { code?: string }).code || "")
+            : "";
+        // 節流：不吃本地；基建錯誤：本地 fallback 保爽感
+        if (/過快|上限|RATE_LIMIT/.test(message) || code === "RATE_LIMIT") {
+          return;
+        }
+        applyLocalTriggerBurst();
+        if (!cloudErrorToasted.current) {
+          cloudErrorToasted.current = true;
+          toast.error(`${message}（已改本地打臉，稍後可再同步）`);
         }
       }
       return;
     }
 
-    const burst =
-      totalProductionPerSecond({
-        levels: levelsMap(save.state),
-        talents: save.talents,
-        prestigePoints: save.prestigePoints,
-        seasonPassActive: save.seasonPassActive,
-      }) * TRIGGER_BURST_SECONDS;
-    const share = burst / TRACK_IDS.length;
-    const track = TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
-    setSave((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        state: {
-          ...prev.state,
-          wealthAssets: prev.state.wealthAssets + share,
-          ghostAssets: prev.state.ghostAssets + share,
-          beastAssets: prev.state.beastAssets + share,
-        },
-      };
-    });
-    pushFloat(`+${formatBigNumber(burst)}`, track);
-    pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
+    applyLocalTriggerBurst();
   }
 
   async function onPrestige() {
@@ -824,19 +961,51 @@ export function useRebirthGame(input: {
           state: save.state,
         }),
       });
-      const mergeData = await mergeRes.json();
-      if (!mergeRes.ok) throw new Error(mergeData.error || "同步失敗");
-      applyServerProfile(
-        mergeData.profile as GameProfileRow,
-        save.displayName
-      );
+      const mergeData = (await mergeRes.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+        detail?: string;
+        merged?: boolean;
+        profile?: GameProfileRow;
+      };
+      if (!mergeRes.ok) {
+        throw new Error(formatClientActionError(mergeData));
+      }
+      if (!mergeData.profile) {
+        // merge 異常時退回 profile GET
+        const profileRes = await fetch(`${REBIRTH_GAME_API_PREFIX}/profile`);
+        const profileData = (await profileRes.json().catch(() => ({}))) as {
+          error?: string;
+          code?: string;
+          detail?: string;
+          profile?: GameProfileRow;
+        };
+        if (!profileRes.ok || !profileData.profile) {
+          throw new Error(
+            formatClientActionError(
+              profileData.error ? profileData : { error: "無法載入伺服器存檔" }
+            )
+          );
+        }
+        applyServerProfile(profileData.profile, save.displayName);
+        setCloudError(null);
+        toast.success("已重新載入伺服器存檔");
+        return;
+      }
+      applyServerProfile(mergeData.profile, save.displayName);
+      setCloudError(null);
+      // 載入後再結算一次離線收益，讓 +N/秒 真正寫入資產
+      await settleOffline(false, { auto: true });
       toast.success(
         mergeData.merged
           ? "已合併本地進度，之後以伺服器為準"
           : "已重新載入伺服器存檔"
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "同步失敗");
+      const message =
+        error instanceof Error ? error.message : "同步失敗";
+      setCloudError(message);
+      toast.error(message);
     } finally {
       setSyncing(false);
     }
@@ -870,7 +1039,10 @@ export function useRebirthGame(input: {
     }
   }
 
-  async function summon(pool: GachaPoolId, count: 1 | 10) {
+  async function summon(
+    pool: GachaPoolId,
+    count: 1 | 10
+  ): Promise<SummonPullResult[] | null> {
     if (authenticated) {
       try {
         setActionPending(true);
@@ -907,47 +1079,49 @@ export function useRebirthGame(input: {
             body: `${count === 10 ? "十連" : "單抽"}完成；保底 SSR ${data.result.pity_ssr_count}/${30}、UR ${data.result.pity_ur_count}/${90}`,
           })
         );
+        return pulls || null;
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "召喚失敗");
+        return null;
       } finally {
         setActionPending(false);
       }
-      return;
     }
 
-    setSave((prev) => {
-      if (!prev) return prev;
-      const gacha = normalizeGachaState(
-        prev.state.gacha ?? createDefaultGachaState()
-      );
-      try {
-        const batch = performSummon({ poolId: pool, count, gacha });
-        const assets =
-          pool === "ghost" ? prev.state.ghostAssets : prev.state.beastAssets;
-        if (assets < batch.cost) {
-          toast.error("資產不足，無法召喚");
-          return prev;
-        }
-        const nextState = {
-          ...prev.state,
-          ghostAssets:
-            pool === "ghost"
-              ? prev.state.ghostAssets - batch.cost
-              : prev.state.ghostAssets,
-          beastAssets:
-            pool === "beast"
-              ? prev.state.beastAssets - batch.cost
-              : prev.state.beastAssets,
-          gacha: { ...gacha, [pool]: batch.pool },
-        };
-        setLastPulls(batch.pulls);
-        toast.success("本地召喚完成（登入後會合併圖鑑）");
-        return { ...prev, state: nextState };
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "召喚失敗");
-        return prev;
+    // Guest path: compute pulls synchronously so summon animation can reveal immediately.
+    const prev = save;
+    if (!prev) return null;
+    const gacha = normalizeGachaState(
+      prev.state.gacha ?? createDefaultGachaState()
+    );
+    try {
+      const batch = performSummon({ poolId: pool, count, gacha });
+      const assets =
+        pool === "ghost" ? prev.state.ghostAssets : prev.state.beastAssets;
+      if (assets < batch.cost) {
+        toast.error("資產不足，無法召喚");
+        return null;
       }
-    });
+      const nextState = {
+        ...prev.state,
+        ghostAssets:
+          pool === "ghost"
+            ? prev.state.ghostAssets - batch.cost
+            : prev.state.ghostAssets,
+        beastAssets:
+          pool === "beast"
+            ? prev.state.beastAssets - batch.cost
+            : prev.state.beastAssets,
+        gacha: { ...gacha, [pool]: batch.pool },
+      };
+      setSave({ ...prev, state: nextState });
+      setLastPulls(batch.pulls);
+      toast.success("本地召喚完成（登入後會合併圖鑑）");
+      return batch.pulls;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "召喚失敗");
+      return null;
+    }
   }
 
   async function buy(
@@ -1014,7 +1188,8 @@ export function useRebirthGame(input: {
   return {
     authenticated,
     userId: input.initialUserId,
-    save,
+    // 畫面用含軟累積的 viewSave；寫入仍走內部權威 save
+    save: viewSave || save,
     rates,
     totalRate,
     events,
@@ -1024,6 +1199,8 @@ export function useRebirthGame(input: {
     shopOpen,
     setShopOpen,
     actionPending,
+    cloudError,
+    lastBurstText,
     breakthrough,
     prestigePreview,
     breakthroughList: listBreakthroughRequirements(),

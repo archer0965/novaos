@@ -1,10 +1,14 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { realmTitle } from "@/lib/rebirth-game/constants";
+import { classifyGameError } from "@/lib/rebirth-game/errors";
 import {
   createDefaultGameState,
+  isZeroAssetShellState,
   normalizeGameState,
   normalizeTalentLevels,
+  STARTER_ASSETS,
   totalAssets,
+  withStarterAssets,
   type RebirthGameState,
   type TalentLevels,
 } from "@/lib/rebirth-game/game-state";
@@ -85,63 +89,132 @@ export async function ensureHubProfile(input: {
   }
 }
 
+function scoresFromStarterState(state: RebirthGameState) {
+  return {
+    wealth_score: state.wealthAssets,
+    ghost_score: state.ghostAssets,
+    beast_score: state.beastAssets,
+    total_score: totalAssets(state),
+  };
+}
+
+/**
+ * 救援全 0 空殼：等級／資產皆 0 且未轉生時補發新手包。
+ * 不因 guestMergedAt／lastTriggerAt 擋下——舊版曾把空檔標成已合併。
+ */
+async function grantStarterKitIfEmpty(
+  admin: ReturnType<typeof createAdminClient>,
+  row: GameProfileRow
+): Promise<GameProfileRow> {
+  if (
+    row.prestige_count > 0 ||
+    row.prestige_points > 0 ||
+    !isZeroAssetShellState(row.game_state)
+  ) {
+    return row;
+  }
+
+  const state = withStarterAssets(row.game_state);
+  const scores = scoresFromStarterState(state);
+  const { data, error } = await admin
+    .from("game_profiles")
+    .update({
+      game_state: state,
+      ...scores,
+    })
+    .eq("user_id", row.user_id)
+    .select("*")
+    .maybeSingle();
+
+  if (error || !data) {
+    console.warn(
+      "[rebirth-game] starter kit persist failed; returning in-memory heal",
+      error?.message
+    );
+    // 補發失敗不阻擋讀檔：回傳記憶體內含新手包的狀態
+    return {
+      ...row,
+      game_state: state,
+      wealth_score: scores.wealth_score,
+      ghost_score: scores.ghost_score,
+      beast_score: scores.beast_score,
+      total_score: scores.total_score,
+    };
+  }
+  return mapGameProfileRow(data as Record<string, unknown>);
+}
+
 export async function ensureGameProfile(input: {
   userId: string;
   displayName?: string | null;
 }): Promise<GameProfileRow> {
-  await ensureHubProfile(input);
+  try {
+    await ensureHubProfile(input);
 
-  const admin = createAdminClient();
-  const { data: existing, error: readError } = await admin
-    .from("game_profiles")
-    .select("*")
-    .eq("user_id", input.userId)
-    .maybeSingle();
+    const admin = createAdminClient();
+    const { data: existing, error: readError } = await admin
+      .from("game_profiles")
+      .select("*")
+      .eq("user_id", input.userId)
+      .maybeSingle();
 
-  if (readError) {
-    throw new Error(readError.message);
-  }
-  if (existing) return mapGameProfileRow(existing as Record<string, unknown>);
-
-  const now = new Date();
-  const state = createDefaultGameState(now);
-  const displayName = (input.displayName || "").trim() || "旅人";
-  const insert = {
-    user_id: input.userId,
-    display_name: displayName,
-    title: realmTitle(1),
-    realm_stage: 1,
-    wealth_score: 0,
-    ghost_score: 0,
-    beast_score: 0,
-    total_score: 0,
-    prestige_count: 0,
-    prestige_points: 0,
-    talent_levels: { wealth: 0, ghost: 0, beast: 0 },
-    game_state: state,
-    ad_free_expires_at: null,
-    season_pass_active: false,
-  };
-
-  const { data: created, error: insertError } = await admin
-    .from("game_profiles")
-    .insert(insert)
-    .select("*")
-    .single();
-
-  if (insertError) {
-    // Race: another request created the row
-    if (insertError.code === "23505") {
-      const { data: again } = await admin
-        .from("game_profiles")
-        .select("*")
-        .eq("user_id", input.userId)
-        .maybeSingle();
-      if (again) return mapGameProfileRow(again as Record<string, unknown>);
+    if (readError) {
+      throw new Error(readError.message);
     }
-    throw new Error(insertError.message);
+    if (existing) {
+      const mapped = mapGameProfileRow(existing as Record<string, unknown>);
+      return grantStarterKitIfEmpty(admin, mapped);
+    }
+
+    const now = new Date();
+    const state = createDefaultGameState(now);
+    const displayName = (input.displayName || "").trim() || "旅人";
+    const scores = scoresFromStarterState(state);
+    const insert = {
+      user_id: input.userId,
+      display_name: displayName,
+      title: realmTitle(1),
+      realm_stage: 1,
+      ...scores,
+      prestige_count: 0,
+      prestige_points: 0,
+      talent_levels: { wealth: 0, ghost: 0, beast: 0 },
+      game_state: state,
+      ad_free_expires_at: null,
+      season_pass_active: false,
+    };
+
+    const { data: created, error: insertError } = await admin
+      .from("game_profiles")
+      .insert(insert)
+      .select("*")
+      .single();
+
+    if (insertError) {
+      // Race: another request created the row
+      if (insertError.code === "23505") {
+        const { data: again } = await admin
+          .from("game_profiles")
+          .select("*")
+          .eq("user_id", input.userId)
+          .maybeSingle();
+        if (again) {
+          const mapped = mapGameProfileRow(again as Record<string, unknown>);
+          return grantStarterKitIfEmpty(admin, mapped);
+        }
+      }
+      throw new Error(insertError.message);
+    }
+    return mapGameProfileRow(created as Record<string, unknown>);
+  } catch (error) {
+    const classified = classifyGameError(error);
+    const enriched = new Error(classified.message);
+    (enriched as Error & { code?: string; detail?: string }).code =
+      classified.code;
+    (enriched as Error & { code?: string; detail?: string }).detail =
+      classified.detail;
+    throw enriched;
   }
-  return mapGameProfileRow(created as Record<string, unknown>);
 }
 
 export async function claimRebirthGameTrade(input: {
