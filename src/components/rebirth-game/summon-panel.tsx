@@ -14,18 +14,14 @@ import {
   pityCountdown,
   unitsForPool,
   type GachaPoolId,
-  type GachaRarity,
   type SummonPullResult,
 } from "@/lib/rebirth-game";
 import type { LocalSave } from "@/components/rebirth-game/types";
+import { ArtSlot } from "@/components/rebirth-game/art/art-slot";
+import { unitArtPath } from "@/components/rebirth-game/art/paths";
+import { RarityFrame } from "@/components/rebirth-game/art/rarity-frame";
+import { TrackTotemSvg } from "@/components/rebirth-game/art/svg-totems";
 import { cn } from "@/lib/utils";
-
-const RARITY_COLOR: Record<GachaRarity, string> = {
-  R: "text-slate-300",
-  SR: "text-sky-300",
-  SSR: "text-violet-300",
-  UR: "text-amber-300",
-};
 
 export function SummonPanel({
   save,
@@ -89,24 +85,37 @@ export function SummonPanel({
       </div>
 
       {lastPulls && lastPulls.length > 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#070d1c] p-4">
-          <p className="text-sm font-medium text-white">本次結果</p>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-2xl border border-amber-400/20 bg-[#070d1c] p-4">
+          <p className="rebirth-title-glow font-display text-lg font-semibold">
+            本次召喚結果
+          </p>
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
             {lastPulls.map((p, i) => (
-              <li
-                key={`${p.unit.id}-${i}`}
-                className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm"
-              >
-                <span className={cn("font-semibold", RARITY_COLOR[p.rarity])}>
-                  {p.rarity}
-                </span>{" "}
-                <span className="text-white">{p.unit.name}</span>
-                <span className="text-white/50">
-                  {" "}
-                  · ★{p.newStars}
-                  {p.isNew ? " · NEW" : ""}
-                  {p.pityForced !== "none" ? ` · 保底(${p.pityForced})` : ""}
-                </span>
+              <li key={`${p.unit.id}-${i}`}>
+                <RarityFrame rarity={p.rarity} className="rebirth-keep-glow">
+                  <div className="p-2">
+                    <div className="mx-auto h-28 w-20">
+                      <ArtSlot
+                        src={unitArtPath(poolFromUnit(p), p.unit.id)}
+                        alt={p.unit.name}
+                        fallback={
+                          <TrackTotemSvg
+                            track={p.unit.pool === "beast" ? "beast" : "ghost"}
+                            className="h-full w-full"
+                          />
+                        }
+                      />
+                    </div>
+                    <p className="mt-1 truncate text-center text-xs font-semibold text-white">
+                      {p.unit.name}
+                    </p>
+                    <p className="text-center text-[10px] text-white/55">
+                      ★{p.newStars}
+                      {p.isNew ? " · NEW" : ""}
+                      {p.pityForced !== "none" ? " · 保底" : ""}
+                    </p>
+                  </div>
+                </RarityFrame>
               </li>
             ))}
           </ul>
@@ -114,6 +123,10 @@ export function SummonPanel({
       ) : null}
     </div>
   );
+}
+
+function poolFromUnit(p: SummonPullResult): GachaPoolId {
+  return p.unit.pool === "beast" ? "beast" : "ghost";
 }
 
 function PoolCard({
@@ -145,7 +158,18 @@ function PoolCard({
     owned: {},
   });
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <div
+      className={cn(
+        "rebirth-game-card rebirth-keep-glow p-4",
+        pool === "ghost" ? "rebirth-glow-violet" : "rebirth-glow-crimson"
+      )}
+    >
+      <div className="mb-2 h-24 w-20">
+        <TrackTotemSvg
+          track={pool === "beast" ? "beast" : "ghost"}
+          className="h-full w-full"
+        />
+      </div>
       <p className="font-display text-lg text-white">{title}</p>
       <p className="mt-1 break-words text-xs tabular-nums text-white/55">
         可用資產 {Math.floor(assets).toLocaleString("zh-TW")} · 圖鑑戰力{" "}
