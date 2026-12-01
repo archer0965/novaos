@@ -1,3 +1,8 @@
+/**
+ * 綠界付款 Webhook（永久路徑）。
+ * 等同用戶文件中的 payment webhook：必須 CheckMacValue、金額／SKU 後端核對、交易冪等。
+ * 此端點來自綠界伺服器，不做瀏覽器 Origin 白名單（避免誤殺回呼）。
+ */
 import { NextResponse } from "next/server";
 import { verifyCheckMacValueAuto } from "@/lib/ecpay";
 import {
@@ -9,6 +14,7 @@ import {
   resolveSkuAmount,
   updateGameProfileAfterFulfillment,
 } from "@/lib/rebirth-game";
+import { logSecurityAnomaly } from "@/lib/rebirth-game/security";
 import { reportTelemetry } from "@/lib/telemetry";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +54,13 @@ export async function POST(request: Request) {
 
     if (!verifyCheckMacValueAuto(params)) {
       console.error("[rebirth-game/ecpay/callback] CheckMacValue mismatch");
+      await logSecurityAnomaly({
+        userId: null,
+        action: "ecpay_mac_mismatch",
+        meta: {
+          tradeNo: (params.MerchantTradeNo || "").trim() || null,
+        },
+      });
       await reportTelemetry({
         source: "api/rebirth-game/checkout/callback",
         kind: "payment_failure",
@@ -55,7 +68,13 @@ export async function POST(request: Request) {
         message: "CheckMacValue mismatch",
         product: "hub",
       });
-      return new NextResponse("0|CheckMacValueError", { status: 400 });
+      return new NextResponse("0|CheckMacValueError", {
+        status: 400,
+        headers: {
+          "X-Frame-Options": "SAMEORIGIN",
+          "Cache-Control": "no-store",
+        },
+      });
     }
 
     const rtnCode = params.RtnCode;
@@ -89,13 +108,18 @@ export async function POST(request: Request) {
     }
 
     const expectedAmount = resolveSkuAmount(order.sku, order.amount);
-    if (paidAmount > 0 && paidAmount !== expectedAmount) {
+    if (!(paidAmount > 0) || paidAmount !== expectedAmount) {
       console.error(
         "[rebirth-game/ecpay/callback] amount mismatch",
         paidAmount,
         expectedAmount,
         tradeNo
       );
+      await logSecurityAnomaly({
+        userId: userIdOk ? userId : null,
+        action: "ecpay_amount_mismatch",
+        meta: { paidAmount, expectedAmount, tradeNo, sku: order.sku },
+      });
       return new NextResponse("0|AmountMismatch", { status: 400 });
     }
 

@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
 import {
   buildAutoSubmitHtml,
   buildCheckoutParams,
@@ -17,28 +15,52 @@ import {
   ensureGameProfile,
 } from "@/lib/rebirth-game";
 import { checkDailyPackEligibility } from "@/lib/rebirth-game/server-authority";
+import {
+  clientIpFromRequest,
+  consumeRateLimit,
+  jsonWithGameHeaders,
+  rateLimitResponse,
+  rejectIfDisallowedOrigin,
+} from "@/lib/rebirth-game/security";
 import { getSiteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const bodySchema = z.object({
-  sku: z.enum(["ad_free_monthly", "season_pass", "daily_pack"]),
-  /** daily_pack：NT$30～60 */
-  amount: z.number().int().min(30).max(60).optional(),
-  module: z.literal(REBIRTH_GAME_MODULE).optional(),
-});
+/**
+ * 金額／SKU 由後端目錄決定。
+ * - 固定價 SKU：忽略／拒絕客戶端自訂 amount
+ * - daily_pack：僅允許 30–60（後端 clamp）
+ */
+const bodySchema = z
+  .object({
+    sku: z.enum(["ad_free_monthly", "season_pass", "daily_pack"]),
+    amount: z.number().int().min(30).max(60).optional(),
+    module: z.literal(REBIRTH_GAME_MODULE).optional(),
+  })
+  .strict();
+
+export async function OPTIONS(request: Request) {
+  const blocked = rejectIfDisallowedOrigin(request);
+  if (blocked) return blocked;
+  return jsonWithGameHeaders(request, { ok: true });
+}
 
 export async function POST(request: Request) {
   try {
+    const blocked = rejectIfDisallowedOrigin(request);
+    if (blocked) return blocked;
+
     const supabase = createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json(
+      return jsonWithGameHeaders(
+        request,
         {
           error: "請先登入拓新雲端帳號後再購買遊戲商品。",
           code: "AUTH_REQUIRED",
@@ -48,9 +70,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const rate = consumeRateLimit(
+      "checkout",
+      `${user.id}:${clientIpFromRequest(request)}`
+    );
+    if (!rate.ok) {
+      return rateLimitResponse(request, rate.retryAfterSec);
+    }
+
     const gateway = await checkEcpayGatewayHealth();
     if (!gateway.ok) {
-      return NextResponse.json(
+      return jsonWithGameHeaders(
+        request,
         {
           error: gateway.message,
           code: gateway.code || "ECPAY_GATEWAY",
@@ -63,14 +94,30 @@ export async function POST(request: Request) {
     const json = await request.json().catch(() => ({}));
     const parsed = bodySchema.safeParse(json);
     if (!parsed.success || !isRebirthGameSku(parsed.data.sku)) {
-      return NextResponse.json(
-        { error: "請選擇有效的遊戲商品（sku）" },
+      return jsonWithGameHeaders(
+        request,
+        { error: "請選擇有效的遊戲商品（sku）", code: "BAD_SKU" },
         { status: 400 }
       );
     }
 
     const sku = parsed.data.sku;
-    const amount = resolveSkuAmount(sku, parsed.data.amount);
+    // 固定價商品：禁止客戶端帶 amount 試圖改價
+    if (sku !== "daily_pack" && parsed.data.amount != null) {
+      return jsonWithGameHeaders(
+        request,
+        {
+          error: "此商品金額由伺服器決定，不可自訂",
+          code: "AMOUNT_LOCKED",
+        },
+        { status: 400 }
+      );
+    }
+
+    const amount = resolveSkuAmount(
+      sku,
+      sku === "daily_pack" ? parsed.data.amount : undefined
+    );
 
     const profile = await ensureGameProfile({
       userId: user.id,
@@ -83,7 +130,8 @@ export async function POST(request: Request) {
     if (sku === "daily_pack") {
       const eligibility = checkDailyPackEligibility(profile);
       if (!eligibility.ok) {
-        return NextResponse.json(
+        return jsonWithGameHeaders(
+          request,
           {
             error: eligibility.reason || "今日每日限購包已達上限",
             code: "DAILY_LIMIT",
@@ -114,11 +162,14 @@ export async function POST(request: Request) {
     });
 
     const html = buildAutoSubmitHtml(paymentUrl, params);
-    return new NextResponse(html, {
+    return new Response(html, {
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
+        "X-Frame-Options": "SAMEORIGIN",
+        "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-origin",
         "X-NovaOS-Quote": JSON.stringify({
           module: REBIRTH_GAME_MODULE,
           sku,
@@ -128,8 +179,9 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("[rebirth-game/checkout]", error);
-    return NextResponse.json(
-      { error: "無法建立綠界付款訂單，請確認金流設定" },
+    return jsonWithGameHeaders(
+      request,
+      { error: "無法建立綠界付款訂單，請確認金流設定", code: "CHECKOUT_FAILED" },
       { status: 500 }
     );
   }

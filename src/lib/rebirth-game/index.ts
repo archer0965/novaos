@@ -10,3 +10,10 @@ export * from "@/lib/rebirth-game/fulfillment";
 export * from "@/lib/rebirth-game/profile";
 export * from "@/lib/rebirth-game/talents";
 export * from "@/lib/rebirth-game/server-authority";
+export {
+  TAMPER_PAYLOAD_KEYS,
+  assertAssetsWithinPhysics,
+  theoreticalMaxTotalAssets,
+  findTamperPayloadKeys,
+  isAllowedGameOrigin,
+} from "@/lib/rebirth-game/security";

@@ -25,6 +25,7 @@ export type GameProfileRow = {
   game_state: RebirthGameState;
   ad_free_expires_at: string | null;
   season_pass_active: boolean;
+  created_at: string | null;
   updated_at: string;
 };
 
@@ -48,6 +49,8 @@ export function mapGameProfileRow(row: Record<string, unknown>): GameProfileRow 
         ? row.ad_free_expires_at
         : null,
     season_pass_active: Boolean(row.season_pass_active),
+    created_at:
+      typeof row.created_at === "string" ? row.created_at : null,
     updated_at:
       typeof row.updated_at === "string"
         ? row.updated_at

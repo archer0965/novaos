@@ -1,10 +1,16 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rebirthGameLoginPath } from "@/lib/rebirth-game";
 import {
   GameActionError,
   mergeGuestSaveToServer,
 } from "@/lib/rebirth-game/server-authority";
+import {
+  clientIpFromRequest,
+  consumeRateLimit,
+  jsonWithGameHeaders,
+  rateLimitResponse,
+  rejectIfDisallowedOrigin,
+} from "@/lib/rebirth-game/security";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -28,17 +34,27 @@ const bodySchema = z.object({
 
 /**
  * 登入後把訪客本地試玩進度安全合併進 game_profiles。
- * 若雲端已有進度或以合併過 → 回傳伺服器存檔（權威）。
+ * 雲端已有進度／已合併過 → 伺服器權威；匯入仍經物理極限與硬上限夾殺。
  */
+export async function OPTIONS(request: Request) {
+  const blocked = rejectIfDisallowedOrigin(request);
+  if (blocked) return blocked;
+  return jsonWithGameHeaders(request, { ok: true });
+}
+
 export async function POST(request: Request) {
   try {
+    const blocked = rejectIfDisallowedOrigin(request);
+    if (blocked) return blocked;
+
     const supabase = createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json(
+      return jsonWithGameHeaders(
+        request,
         {
           error: "請先登入以合併本地進度",
           code: "AUTH_REQUIRED",
@@ -48,10 +64,22 @@ export async function POST(request: Request) {
       );
     }
 
+    const rate = consumeRateLimit(
+      "merge",
+      `${user.id}:${clientIpFromRequest(request)}`
+    );
+    if (!rate.ok) {
+      return rateLimitResponse(request, rate.retryAfterSec);
+    }
+
     const json = await request.json().catch(() => ({}));
     const parsed = bodySchema.safeParse(json);
     if (!parsed.success) {
-      return NextResponse.json({ error: "本地存檔格式無效" }, { status: 400 });
+      return jsonWithGameHeaders(
+        request,
+        { error: "本地存檔格式無效", code: "BAD_PAYLOAD" },
+        { status: 400 }
+      );
     }
 
     const outcome = await mergeGuestSaveToServer({
@@ -64,7 +92,7 @@ export async function POST(request: Request) {
       local: parsed.data,
     });
 
-    return NextResponse.json({
+    return jsonWithGameHeaders(request, {
       ok: true,
       merged: outcome.merged,
       reason: outcome.reason,
@@ -79,13 +107,15 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof GameActionError) {
-      return NextResponse.json(
+      return jsonWithGameHeaders(
+        request,
         { error: error.message, code: error.code },
         { status: error.status }
       );
     }
     console.error("[rebirth-game/merge]", error);
-    return NextResponse.json(
+    return jsonWithGameHeaders(
+      request,
       { error: "合併存檔失敗", code: "SERVER_ERROR" },
       { status: 500 }
     );

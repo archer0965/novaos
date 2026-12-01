@@ -1,5 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  ACTION_MAX_PER_MINUTE,
+  ACTION_MAX_PER_SECOND,
+  ACTION_MIN_INTERVAL_MS,
   MERGE_MAX_BREAKTHROUGH_MATERIALS,
   MERGE_MAX_PRESTIGE_COUNT,
   MERGE_MAX_TALENT_LEVEL,
@@ -45,6 +48,10 @@ import {
   mapGameProfileRow,
   type GameProfileRow,
 } from "@/lib/rebirth-game/profile";
+import {
+  assertAssetsWithinPhysics,
+  logSecurityAnomaly,
+} from "@/lib/rebirth-game/security";
 
 export type GameActionType =
   | "settle_offline"
@@ -71,8 +78,84 @@ type AuthorityMeta = {
   lastTriggerAt?: string;
   triggerWindowStartedAt?: string;
   triggerCountInWindow?: number;
+  actionWindowStartedAt?: string;
+  actionCountInWindow?: number;
+  actionSecondStartedAt?: string;
+  actionCountInSecond?: number;
   guestMergedAt?: string | null;
 };
+
+function enforceActionThrottle(
+  meta: AuthorityMeta,
+  now: Date
+): void {
+  const nowMs = now.getTime();
+  const lastAction = meta.lastActionAt ? Date.parse(meta.lastActionAt) : 0;
+  if (
+    Number.isFinite(lastAction) &&
+    lastAction > 0 &&
+    nowMs - lastAction < ACTION_MIN_INTERVAL_MS
+  ) {
+    throw new GameActionError("操作過快", "RATE_LIMIT", 429);
+  }
+
+  let secondStart = meta.actionSecondStartedAt
+    ? Date.parse(meta.actionSecondStartedAt)
+    : NaN;
+  let secondCount = Math.max(0, Math.floor(meta.actionCountInSecond || 0));
+  if (!Number.isFinite(secondStart) || nowMs - secondStart >= 1000) {
+    secondStart = nowMs;
+    secondCount = 0;
+  }
+  if (secondCount >= ACTION_MAX_PER_SECOND) {
+    throw new GameActionError("每秒操作次數已達上限", "RATE_LIMIT", 429);
+  }
+
+  let windowStart = meta.actionWindowStartedAt
+    ? Date.parse(meta.actionWindowStartedAt)
+    : NaN;
+  let windowCount = Math.max(0, Math.floor(meta.actionCountInWindow || 0));
+  if (!Number.isFinite(windowStart) || nowMs - windowStart > 60_000) {
+    windowStart = nowMs;
+    windowCount = 0;
+  }
+  if (windowCount >= ACTION_MAX_PER_MINUTE) {
+    throw new GameActionError("本分鐘操作次數已達上限", "RATE_LIMIT", 429);
+  }
+
+  meta.actionSecondStartedAt = new Date(secondStart).toISOString();
+  meta.actionCountInSecond = secondCount + 1;
+  meta.actionWindowStartedAt = new Date(windowStart).toISOString();
+  meta.actionCountInWindow = windowCount + 1;
+}
+
+async function rejectPhysicsOrThrow(input: {
+  userId: string;
+  state: RebirthGameState;
+  talents: TalentLevels;
+  prestigePoints: number;
+  seasonPassActive: boolean;
+  now: Date;
+  profileCreatedAt?: string | null;
+  context: "prestige" | "breakthrough" | "merge";
+}) {
+  const check = assertAssetsWithinPhysics({
+    state: input.state,
+    talents: input.talents,
+    prestigePoints: input.prestigePoints,
+    seasonPassActive: input.seasonPassActive,
+    now: input.now,
+    profileCreatedAt: input.profileCreatedAt,
+    context: input.context,
+  });
+  if (check.ok) return;
+  await logSecurityAnomaly({
+    userId: input.userId,
+    action: "physics_rejected",
+    meta: check.details,
+  });
+  throw new GameActionError(check.reason, "PHYSICS_REJECTED", 403);
+}
 
 function readMeta(state: RebirthGameState): AuthorityMeta {
   const raw = (state as RebirthGameState & { authority?: AuthorityMeta })
@@ -240,6 +323,11 @@ export async function applyServerGameAction(input: {
   const meta = readMeta(state);
   const result: Record<string, unknown> = {};
 
+  // 讀取類動作不佔寫入節流額度
+  if (input.action !== "check_daily_pack") {
+    enforceActionThrottle(meta, now);
+  }
+
   switch (input.action) {
     case "check_daily_pack": {
       const check = checkDailyPackEligibility(
@@ -252,6 +340,7 @@ export async function applyServerGameAction(input: {
       };
     }
     case "settle_offline": {
+      // 僅使用伺服器 now；拒絕客戶端時間／未來 lastSettledAt（offline 內處理）
       const settled = computeOfflineEarnings({
         state,
         talents,
@@ -267,6 +356,7 @@ export async function applyServerGameAction(input: {
       result.doubleClaim = settled.doubleClaim;
       result.elapsedSeconds = settled.elapsedSeconds;
       result.usedReducedRate = settled.usedReducedRate;
+      result.serverNow = now.toISOString();
       break;
     }
     case "free_boost": {
@@ -331,6 +421,16 @@ export async function applyServerGameAction(input: {
       break;
     }
     case "prestige": {
+      await rejectPhysicsOrThrow({
+        userId: input.userId,
+        state,
+        talents,
+        prestigePoints,
+        seasonPassActive: existing.season_pass_active,
+        now,
+        profileCreatedAt: existing.created_at,
+        context: "prestige",
+      });
       const gate = canPrestige({
         state,
         talents,
@@ -351,9 +451,20 @@ export async function applyServerGameAction(input: {
       prestigePoints = applied.prestigePoints;
       prestigeCount = applied.prestigeCount;
       result.gainedPoints = applied.gainedPoints;
+      result.serverNow = now.toISOString();
       break;
     }
     case "breakthrough": {
+      await rejectPhysicsOrThrow({
+        userId: input.userId,
+        state,
+        talents,
+        prestigePoints,
+        seasonPassActive: existing.season_pass_active,
+        now,
+        profileCreatedAt: existing.created_at,
+        context: "breakthrough",
+      });
       const gate = canBreakthrough({
         realmStage,
         prestigeCount,
@@ -377,6 +488,7 @@ export async function applyServerGameAction(input: {
       state = applied.state;
       result.realmStage = realmStage;
       result.title = title;
+      result.serverNow = now.toISOString();
       break;
     }
     case "talent": {
@@ -626,6 +738,9 @@ export async function mergeGuestSaveToServer(input: {
     displayName: input.local.displayName || input.displayName || existing.display_name,
     now,
   });
+
+  // 訪客匯入僅依賴 clampImportedLocal 硬上限（等級／資產／PP）；
+  // 不以「帳號剛建立 elapsed≈0」的物理極限誤殺合法本地試玩。
 
   const saved = await persistAuthoritativeProfile({
     userId: input.userId,

@@ -1,11 +1,34 @@
-import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  clientIpFromRequest,
+  consumeRateLimit,
+  jsonWithGameHeaders,
+  rateLimitResponse,
+  rejectIfDisallowedOrigin,
+} from "@/lib/rebirth-game/security";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+export async function OPTIONS(request: Request) {
+  const blocked = rejectIfDisallowedOrigin(request);
+  if (blocked) return blocked;
+  return jsonWithGameHeaders(request, { ok: true });
+}
+
 export async function GET(request: Request) {
   try {
+    const blocked = rejectIfDisallowedOrigin(request);
+    if (blocked) return blocked;
+
+    const rate = consumeRateLimit(
+      "leaderboard",
+      clientIpFromRequest(request)
+    );
+    if (!rate.ok) {
+      return rateLimitResponse(request, rate.retryAfterSec);
+    }
+
     const { searchParams } = new URL(request.url);
     const track = (searchParams.get("track") || "total").toLowerCase();
     const limit = Math.min(
@@ -32,7 +55,6 @@ export async function GET(request: Request) {
       .limit(limit);
 
     if (error) {
-      // View may not exist until migration applied — fall back to table subset
       const fallback = await admin
         .from("game_profiles")
         .select(
@@ -41,20 +63,30 @@ export async function GET(request: Request) {
         .order(orderColumn, { ascending: false })
         .limit(limit);
       if (fallback.error) {
-        return NextResponse.json(
+        return jsonWithGameHeaders(
+          request,
           { error: fallback.error.message },
           { status: 500 }
         );
       }
-      return NextResponse.json({
+      return jsonWithGameHeaders(request, {
         track: orderColumn,
         rows: fallback.data || [],
+        readOnly: true,
       });
     }
 
-    return NextResponse.json({ track: orderColumn, rows: data || [] });
+    return jsonWithGameHeaders(request, {
+      track: orderColumn,
+      rows: data || [],
+      readOnly: true,
+    });
   } catch (error) {
     console.error("[rebirth-game/leaderboard]", error);
-    return NextResponse.json({ error: "無法讀取排行榜" }, { status: 500 });
+    return jsonWithGameHeaders(
+      request,
+      { error: "無法讀取排行榜" },
+      { status: 500 }
+    );
   }
 }

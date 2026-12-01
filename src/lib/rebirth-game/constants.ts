@@ -122,6 +122,23 @@ export const TRIGGER_MIN_INTERVAL_MS = 450;
 export const TRIGGER_BURST_SECONDS = 12;
 export const TRIGGER_MAX_PER_MINUTE = 40;
 
+/** 全動作 API 節流（防腳本／連點器） */
+export const ACTION_MIN_INTERVAL_MS = 120;
+export const ACTION_MAX_PER_SECOND = 6;
+export const ACTION_MAX_PER_MINUTE = 90;
+export const MERGE_MAX_PER_MINUTE = 5;
+export const CHECKOUT_MAX_PER_MINUTE = 8;
+export const LEADERBOARD_MAX_PER_MINUTE = 30;
+export const PROFILE_WRITE_MAX_PER_MINUTE = 20;
+
+/**
+ * 物理極限安全係數：允許的「理論最大產出」倍數。
+ * 超過 → 視為速度掛／時間旅行／灌值，拒絕寫入並記 anomaly。
+ */
+export const PHYSICS_SAFETY_MULTIPLIER = 3;
+/** 離線雙倍＋溢位緩衝（相對純產速 × 秒數） */
+export const PHYSICS_OFFLINE_GAIN_MULT = 2.2;
+
 /** 合併／匯入本地存檔時的硬上限（防竄改灌榜） */
 export const MERGE_MAX_TRACK_LEVEL = 2_000;
 export const MERGE_MAX_PRESTIGE_COUNT = 5_000;

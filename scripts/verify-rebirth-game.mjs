@@ -148,4 +148,32 @@ assert(
   "deploy.config permanent URL"
 );
 
+const securitySrc = readFileSync(
+  join(root, "src/lib/rebirth-game/security.ts"),
+  "utf8"
+);
+assert(securitySrc.includes("TAMPER_PAYLOAD_KEYS"), "tamper keys defined");
+assert(securitySrc.includes("assertAssetsWithinPhysics"), "physics guard");
+assert(securitySrc.includes("consumeRateLimit"), "rate limit helper");
+assert(securitySrc.includes("isAllowedGameOrigin"), "origin allowlist");
+
+const actionRoute = readFileSync(
+  join(root, "src/app/api/rebirth-game/action/route.ts"),
+  "utf8"
+);
+assert(actionRoute.includes(".strict()"), "action body strict");
+assert(actionRoute.includes("findTamperPayloadKeys"), "action rejects tamper");
+assert(actionRoute.includes("getUser()"), "action requires session");
+
+const callback = readFileSync(
+  join(root, "src/app/api/rebirth-game/checkout/callback/route.ts"),
+  "utf8"
+);
+assert(callback.includes("verifyCheckMacValueAuto"), "ecpay mac verify");
+assert(callback.includes("claimRebirthGameTrade"), "ecpay idempotency");
+
+const nextConfig = readFileSync(join(root, "next.config.mjs"), "utf8");
+assert(nextConfig.includes("frame-ancestors 'self'"), "csp frame-ancestors");
+assert(nextConfig.includes("X-Frame-Options"), "x-frame-options");
+
 console.log("verify-rebirth-game: OK");
