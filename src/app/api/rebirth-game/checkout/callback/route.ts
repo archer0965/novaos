@@ -1,0 +1,180 @@
+import { NextResponse } from "next/server";
+import { verifyCheckMacValueAuto } from "@/lib/ecpay";
+import {
+  applyPurchaseFulfillment,
+  claimRebirthGameTrade,
+  ensureGameProfile,
+  parseRebirthGameOrderField,
+  releaseRebirthGameTradeClaim,
+  resolveSkuAmount,
+  updateGameProfileAfterFulfillment,
+} from "@/lib/rebirth-game";
+import { reportTelemetry } from "@/lib/telemetry";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+async function parseBody(request: Request): Promise<Record<string, string>> {
+  const contentType = request.headers.get("content-type") || "";
+
+  if (contentType.includes("application/json")) {
+    const json = await request.json();
+    return Object.fromEntries(
+      Object.entries(json).map(([k, v]) => [k, String(v ?? "")])
+    );
+  }
+
+  if (contentType.includes("multipart/form-data")) {
+    const form = await request.formData();
+    const params: Record<string, string> = {};
+    form.forEach((value, key) => {
+      params[key] = String(value);
+    });
+    return params;
+  }
+
+  const rawText = await request.text();
+  const search = new URLSearchParams(rawText);
+  const params: Record<string, string> = {};
+  search.forEach((value, key) => {
+    params[key] = value;
+  });
+  return params;
+}
+
+export async function POST(request: Request) {
+  try {
+    const params = await parseBody(request);
+
+    if (!verifyCheckMacValueAuto(params)) {
+      console.error("[rebirth-game/ecpay/callback] CheckMacValue mismatch");
+      await reportTelemetry({
+        source: "api/rebirth-game/checkout/callback",
+        kind: "payment_failure",
+        severity: "error",
+        message: "CheckMacValue mismatch",
+        product: "hub",
+      });
+      return new NextResponse("0|CheckMacValueError", { status: 400 });
+    }
+
+    const rtnCode = params.RtnCode;
+    const userId = (params.CustomField1 || "").trim();
+    const tradeNo = (params.MerchantTradeNo || "").trim();
+    const order = parseRebirthGameOrderField(params.CustomField2 || "");
+    const paidAmount = Math.round(
+      Number(params.TradeAmt || params.TotalAmount || 0)
+    );
+
+    if (rtnCode !== "1") {
+      console.warn(
+        "[rebirth-game/ecpay/callback] payment not success",
+        rtnCode,
+        tradeNo
+      );
+      return new NextResponse("1|OK", { status: 200 });
+    }
+
+    if (!userId || !order) {
+      console.error(
+        "[rebirth-game/ecpay/callback] missing user or order meta",
+        userId,
+        params.CustomField2
+      );
+      return new NextResponse("0|MissingOrderMeta", { status: 400 });
+    }
+
+    const expectedAmount = resolveSkuAmount(order.sku, order.amount);
+    if (paidAmount > 0 && paidAmount !== expectedAmount) {
+      console.error(
+        "[rebirth-game/ecpay/callback] amount mismatch",
+        paidAmount,
+        expectedAmount,
+        tradeNo
+      );
+      return new NextResponse("0|AmountMismatch", { status: 400 });
+    }
+
+    let claimed = false;
+    if (tradeNo) {
+      const claim = await claimRebirthGameTrade({
+        merchantTradeNo: tradeNo,
+        userId,
+        planField: params.CustomField2 || "",
+        rtnCode,
+      });
+      if (claim === "duplicate") {
+        console.info(
+          "[rebirth-game/ecpay/callback] duplicate trade ignored",
+          tradeNo
+        );
+        return new NextResponse("1|OK", {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+      claimed = true;
+    }
+
+    try {
+      const profile = await ensureGameProfile({ userId });
+      const fulfilled = applyPurchaseFulfillment({
+        sku: order.sku,
+        profile: {
+          game_state: profile.game_state,
+          talent_levels: profile.talent_levels,
+          prestige_points: profile.prestige_points,
+          ad_free_expires_at: profile.ad_free_expires_at,
+          season_pass_active: profile.season_pass_active,
+        },
+      });
+
+      await updateGameProfileAfterFulfillment({
+        userId,
+        game_state: fulfilled.game_state,
+        ad_free_expires_at: fulfilled.ad_free_expires_at,
+        season_pass_active: fulfilled.season_pass_active,
+        wealth_score: fulfilled.wealth_score,
+        ghost_score: fulfilled.ghost_score,
+        beast_score: fulfilled.beast_score,
+        total_score: fulfilled.total_score,
+      });
+
+      await reportTelemetry({
+        source: "api/rebirth-game/checkout/callback",
+        kind: "payment_success",
+        severity: "info",
+        message: `rebirth_game_ok ${order.sku}`,
+        product: "hub",
+        userId,
+        meta: { tradeNo, sku: order.sku, granted: fulfilled.granted },
+      });
+    } catch (fulfillError) {
+      if (claimed && tradeNo) {
+        await releaseRebirthGameTradeClaim(tradeNo).catch(() => {});
+      }
+      console.error("[rebirth-game/ecpay/callback] fulfill failed", fulfillError);
+      await reportTelemetry({
+        source: "api/rebirth-game/checkout/callback",
+        kind: "payment_failure",
+        severity: "error",
+        message:
+          fulfillError instanceof Error
+            ? fulfillError.message
+            : "fulfill_failed",
+        product: "hub",
+        userId,
+        meta: { tradeNo, sku: order.sku },
+      });
+      return new NextResponse("0|FulfillFailed", { status: 500 });
+    }
+
+    return new NextResponse("1|OK", {
+      status: 200,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  } catch (error) {
+    console.error("[rebirth-game/ecpay/callback]", error);
+    return new NextResponse("0|ServerError", { status: 500 });
+  }
+}

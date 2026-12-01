@@ -26,6 +26,9 @@
 | 訂閱管家 | 無付費 | — | — | — |
 | 拓脈預約訂閱 | 拓脈 `/api/checkout` 等 | **拓脈本站** | `https://taiwanbiz.vercel.app/api/webhooks/ecpay` | welcome／stores 結果頁 |
 | 拓脈訂金／賣場 | booking deposit／shop checkout | **拓脈本站** | 同上 | storefront `?deposit=1`／`?paid=1` |
+| 重生短劇放置遊戲 | `/rebirth-game` → `/api/rebirth-game/checkout` | **主站** | `https://paycheck.com.de/api/rebirth-game/checkout/callback` | `/rebirth-game?paid=pending` |
+
+CustomField2 編碼：`rebirth_game:<sku>` 或 `rebirth_game:daily_pack:<30-60>`；冪等沿用 `ecpay_processed_trades`。
 
 ## 環境變數（已同步）
 

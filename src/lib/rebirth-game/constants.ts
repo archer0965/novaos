@@ -1,0 +1,151 @@
+/** 重生短劇放置遊戲 — 商品、境界與數值常數 */
+
+export const REBIRTH_GAME_MODULE = "rebirth_game" as const;
+
+export type RebirthGameSku =
+  | "ad_free_monthly"
+  | "season_pass"
+  | "daily_pack";
+
+export const REBIRTH_GAME_SKUS: readonly RebirthGameSku[] = [
+  "ad_free_monthly",
+  "season_pass",
+  "daily_pack",
+] as const;
+
+export function isRebirthGameSku(
+  value: string | null | undefined
+): value is RebirthGameSku {
+  return (
+    value === "ad_free_monthly" ||
+    value === "season_pass" ||
+    value === "daily_pack"
+  );
+}
+
+export const REBIRTH_GAME_PRODUCTS = {
+  ad_free_monthly: {
+    sku: "ad_free_monthly" as const,
+    name: "免廣告月卡",
+    amount: 50,
+    days: 30,
+    blurb: "離線收益可領雙倍；免看廣告加速",
+  },
+  season_pass: {
+    sku: "season_pass" as const,
+    name: "賽季通行證",
+    amount: 150,
+    blurb: "啟用通行證並發放加速資源",
+  },
+  daily_pack: {
+    sku: "daily_pack" as const,
+    name: "每日限購包",
+    minAmount: 30,
+    maxAmount: 60,
+    defaultAmount: 50,
+    dailyLimit: 1,
+    blurb: "每日限購 1 次：1 天份掛機收益 + 突破材料",
+  },
+} as const;
+
+export type TrackId = "wealth" | "ghost" | "beast";
+
+export const TRACK_IDS: readonly TrackId[] = [
+  "wealth",
+  "ghost",
+  "beast",
+] as const;
+
+export const TRACK_LABELS: Record<TrackId, string> = {
+  wealth: "神豪",
+  ghost: "御鬼",
+  beast: "御獸",
+};
+
+export const REALM_STAGES = [
+  { stage: 1, title: "凡人社畜" },
+  { stage: 2, title: "都市霸主" },
+  { stage: 3, title: "萬界尊者" },
+  { stage: 4, title: "諸天主宰" },
+  { stage: 5, title: "無上神明" },
+] as const;
+
+export type RealmStage = (typeof REALM_STAGES)[number]["stage"];
+
+export function realmTitle(stage: number): string {
+  const found = REALM_STAGES.find((r) => r.stage === stage);
+  return found?.title ?? REALM_STAGES[0].title;
+}
+
+/** 產出：B * (1.15 ^ level) * prestige * buff */
+export const PRODUCTION_GROWTH = 1.15;
+/** 升級成本：baseCost * (1.18 ^ level) */
+export const UPGRADE_COST_GROWTH = 1.18;
+
+export const BASE_PRODUCTION: Record<TrackId, number> = {
+  wealth: 10,
+  ghost: 8,
+  beast: 9,
+};
+
+export const BASE_UPGRADE_COST: Record<TrackId, number> = {
+  wealth: 50,
+  ghost: 45,
+  beast: 48,
+};
+
+/** 離線收益：前 8 小時完整，之後收益率降至 10% */
+export const OFFLINE_FULL_HOURS = 8;
+export const OFFLINE_REDUCED_RATE = 0.1;
+export const OFFLINE_DOUBLE_CLAIM_MULTIPLIER = 2;
+
+/** 每日免費加速（替代看廣告） */
+export const DAILY_FREE_BOOST_LIMIT = 3;
+export const FREE_BOOST_SECONDS = 60 * 5; // 每次加速折合 5 分鐘掛機
+
+/** 轉生：最少冷卻、PP 公式底數 */
+export const PRESTIGE_COOLDOWN_MS = 60 * 60 * 1000; // 1 小時
+export const PRESTIGE_ASSET_DIVISOR = 1e10;
+export const PRESTIGE_EXPONENT = 0.2;
+
+/** 賽季通行證發放的加速資源（次數） */
+export const SEASON_PASS_BOOST_GRANT = 10;
+export const SEASON_PASS_BUFF_MULTIPLIER = 1.25;
+
+/** 每日限購包：發放突破材料數量 */
+export const DAILY_PACK_BREAKTHROUGH_MATERIALS = 5;
+
+/**
+ * 境界突破條件：
+ * - minPrestige：累計轉生次數門檻
+ * - minTotalScore：總戰力門檻
+ * - materialsRequired：每日限量突破材料消耗
+ */
+export const REALM_BREAKTHROUGH = {
+  2: {
+    minPrestige: 1,
+    minTotalScore: 1e6,
+    materialsRequired: 3,
+  },
+  3: {
+    minPrestige: 5,
+    minTotalScore: 1e9,
+    materialsRequired: 8,
+  },
+  4: {
+    minPrestige: 15,
+    minTotalScore: 1e12,
+    materialsRequired: 15,
+  },
+  5: {
+    minPrestige: 40,
+    minTotalScore: 1e15,
+    materialsRequired: 30,
+  },
+} as const;
+
+export const DEFAULT_TALENT_LEVELS = {
+  wealth: 0,
+  ghost: 0,
+  beast: 0,
+} as const;

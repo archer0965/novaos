@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/disclaimer",
     "/contact",
     "/track",
+    "/rebirth-game",
   ];
 
   return paths.map((path) => ({

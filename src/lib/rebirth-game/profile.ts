@@ -1,0 +1,168 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { realmTitle } from "@/lib/rebirth-game/constants";
+import {
+  createDefaultGameState,
+  normalizeGameState,
+  normalizeTalentLevels,
+  totalAssets,
+  type RebirthGameState,
+  type TalentLevels,
+} from "@/lib/rebirth-game/game-state";
+import { normalizeRealmStage } from "@/lib/rebirth-game/realms";
+
+export type GameProfileRow = {
+  user_id: string;
+  display_name: string;
+  title: string;
+  realm_stage: number;
+  wealth_score: number;
+  ghost_score: number;
+  beast_score: number;
+  total_score: number;
+  prestige_count: number;
+  prestige_points: number;
+  talent_levels: TalentLevels;
+  game_state: RebirthGameState;
+  ad_free_expires_at: string | null;
+  season_pass_active: boolean;
+  updated_at: string;
+};
+
+function mapRow(row: Record<string, unknown>): GameProfileRow {
+  const state = normalizeGameState(row.game_state);
+  return {
+    user_id: String(row.user_id),
+    display_name: String(row.display_name || ""),
+    title: String(row.title || realmTitle(1)),
+    realm_stage: normalizeRealmStage(row.realm_stage),
+    wealth_score: Number(row.wealth_score) || state.wealthAssets,
+    ghost_score: Number(row.ghost_score) || state.ghostAssets,
+    beast_score: Number(row.beast_score) || state.beastAssets,
+    total_score: Number(row.total_score) || totalAssets(state),
+    prestige_count: Math.max(0, Math.floor(Number(row.prestige_count) || 0)),
+    prestige_points: Math.max(0, Number(row.prestige_points) || 0),
+    talent_levels: normalizeTalentLevels(row.talent_levels),
+    game_state: state,
+    ad_free_expires_at:
+      typeof row.ad_free_expires_at === "string"
+        ? row.ad_free_expires_at
+        : null,
+    season_pass_active: Boolean(row.season_pass_active),
+    updated_at:
+      typeof row.updated_at === "string"
+        ? row.updated_at
+        : new Date().toISOString(),
+  };
+}
+
+export async function ensureGameProfile(input: {
+  userId: string;
+  displayName?: string | null;
+}): Promise<GameProfileRow> {
+  const admin = createAdminClient();
+  const { data: existing, error: readError } = await admin
+    .from("game_profiles")
+    .select("*")
+    .eq("user_id", input.userId)
+    .maybeSingle();
+
+  if (readError) {
+    throw new Error(readError.message);
+  }
+  if (existing) return mapRow(existing as Record<string, unknown>);
+
+  const now = new Date();
+  const state = createDefaultGameState(now);
+  const displayName = (input.displayName || "").trim() || "旅人";
+  const insert = {
+    user_id: input.userId,
+    display_name: displayName,
+    title: realmTitle(1),
+    realm_stage: 1,
+    wealth_score: 0,
+    ghost_score: 0,
+    beast_score: 0,
+    total_score: 0,
+    prestige_count: 0,
+    prestige_points: 0,
+    talent_levels: { wealth: 0, ghost: 0, beast: 0 },
+    game_state: state,
+    ad_free_expires_at: null,
+    season_pass_active: false,
+  };
+
+  const { data: created, error: insertError } = await admin
+    .from("game_profiles")
+    .insert(insert)
+    .select("*")
+    .single();
+
+  if (insertError) {
+    // Race: another request created the row
+    if (insertError.code === "23505") {
+      const { data: again } = await admin
+        .from("game_profiles")
+        .select("*")
+        .eq("user_id", input.userId)
+        .maybeSingle();
+      if (again) return mapRow(again as Record<string, unknown>);
+    }
+    throw new Error(insertError.message);
+  }
+  return mapRow(created as Record<string, unknown>);
+}
+
+export async function claimRebirthGameTrade(input: {
+  merchantTradeNo: string;
+  userId: string;
+  planField: string;
+  rtnCode: string;
+}): Promise<"claimed" | "duplicate"> {
+  const admin = createAdminClient();
+  const { error } = await admin.from("ecpay_processed_trades").insert({
+    merchant_trade_no: input.merchantTradeNo,
+    seller_id: input.userId,
+    rtn_code: input.rtnCode,
+    plan_field: input.planField,
+  });
+  if (!error) return "claimed";
+  if (error.code === "23505") return "duplicate";
+  throw new Error(error.message);
+}
+
+export async function releaseRebirthGameTradeClaim(
+  merchantTradeNo: string
+): Promise<void> {
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("ecpay_processed_trades")
+    .delete()
+    .eq("merchant_trade_no", merchantTradeNo);
+  if (error) throw new Error(error.message);
+}
+
+export async function updateGameProfileAfterFulfillment(input: {
+  userId: string;
+  game_state: RebirthGameState;
+  ad_free_expires_at: string | null;
+  season_pass_active: boolean;
+  wealth_score: number;
+  ghost_score: number;
+  beast_score: number;
+  total_score: number;
+}): Promise<void> {
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("game_profiles")
+    .update({
+      game_state: input.game_state,
+      ad_free_expires_at: input.ad_free_expires_at,
+      season_pass_active: input.season_pass_active,
+      wealth_score: input.wealth_score,
+      ghost_score: input.ghost_score,
+      beast_score: input.beast_score,
+      total_score: input.total_score,
+    })
+    .eq("user_id", input.userId);
+  if (error) throw new Error(error.message);
+}
