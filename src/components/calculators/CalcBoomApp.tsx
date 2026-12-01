@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toPng } from "html-to-image";
 import {
   Calculator,
+  CheckSquare,
   Download,
   Flame,
   History,
+  Link2,
   Sparkles,
   Wand2,
 } from "lucide-react";
@@ -22,12 +30,25 @@ import {
   type SidehustleInput,
   type SubscriptionInput,
 } from "@/lib/calculators";
+import { buildActionChecklist } from "@/lib/calcboom/actions";
 import {
-  CALCBOOM_BASE_PATH,
   CALCBOOM_PRODUCT,
   CALCBOOM_UNLOCK_PRICE,
 } from "@/lib/calcboom/constants";
+import { buildSensitivityReport } from "@/lib/calcboom/sensitivity";
+import {
+  calcboomAuthHref,
+  calcboomShareUrl,
+  defaultCalcboomDraft,
+  draftToPath,
+  hasCalcboomStateParams,
+  loadDraftFromSession,
+  parseDraftFromSearchParams,
+  saveDraftToSession,
+  type CalcboomDraft,
+} from "@/lib/calcboom/state";
 import { NumberField } from "@/components/calculators/NumberField";
+import { SensitivityPanel } from "@/components/calculators/SensitivityPanel";
 import { UnlockModal } from "@/components/calculators/UnlockModal";
 import { ShareCard } from "@/components/share/ShareCard";
 import { ThreadsCopyBlock } from "@/components/share/ThreadsCopy";
@@ -41,19 +62,30 @@ const TABS: { id: CalculatorKind; label: string; short: string }[] = [
   { id: "subscription", label: "訂閱成本", short: "訂閱" },
 ];
 
+function buildDraft(
+  kind: CalculatorKind,
+  shopping: ShoppingInput,
+  sidehustle: SidehustleInput,
+  subscription: SubscriptionInput
+): CalcboomDraft {
+  return { kind, shopping, sidehustle, subscription };
+}
+
 export function CalcBoomApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const cardRef = useRef<HTMLDivElement>(null);
-  const [kind, setKind] = useState<CalculatorKind>("shopping");
-  const [shopping, setShopping] = useState<ShoppingInput>(
-    CALC_EXAMPLES.shopping.input as ShoppingInput
-  );
+  const hydratedRef = useRef(false);
+  const skipNextUrlWrite = useRef(false);
+
+  const initial = defaultCalcboomDraft();
+  const [kind, setKind] = useState<CalculatorKind>(initial.kind);
+  const [shopping, setShopping] = useState<ShoppingInput>(initial.shopping);
   const [sidehustle, setSidehustle] = useState<SidehustleInput>(
-    CALC_EXAMPLES.sidehustle.input as SidehustleInput
+    initial.sidehustle
   );
   const [subscription, setSubscription] = useState<SubscriptionInput>(
-    CALC_EXAMPLES.subscription.input as SubscriptionInput
+    initial.subscription
   );
   const [authenticated, setAuthenticated] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
@@ -62,6 +94,64 @@ export function CalcBoomApp() {
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [, startTransition] = useTransition();
+
+  const draft = useMemo(
+    () => buildDraft(kind, shopping, sidehustle, subscription),
+    [kind, shopping, sidehustle, subscription]
+  );
+
+  const loginHref = useMemo(() => calcboomAuthHref(draft, "login"), [draft]);
+
+  // Hydrate from URL (share / auth return) → sessionStorage → defaults
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+
+    const fromUrl = hasCalcboomStateParams(searchParams)
+      ? parseDraftFromSearchParams(searchParams)
+      : null;
+    const fromSession = loadDraftFromSession();
+    const next = fromUrl || fromSession || defaultCalcboomDraft();
+
+    skipNextUrlWrite.current = true;
+    setKind(next.kind);
+    setShopping(next.shopping);
+    setSidehustle(next.sidehustle);
+    setSubscription(next.subscription);
+    saveDraftToSession(next);
+
+    if (fromUrl) {
+      toast.message("已還原分享／回跳的計算狀態", {
+        description: "可直接調整數值重新計算",
+      });
+    } else if (fromSession && !hasCalcboomStateParams(searchParams)) {
+      // Restore URL from session so refresh / share stay consistent
+      const path = draftToPath(fromSession);
+      router.replace(path);
+    }
+  }, [searchParams, router]);
+
+  // Persist draft → sessionStorage + URL (debounced via rAF)
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    saveDraftToSession(draft);
+
+    if (skipNextUrlWrite.current) {
+      skipNextUrlWrite.current = false;
+      return;
+    }
+
+    const paid = searchParams.get("paid");
+    const extras = paid ? { paid } : undefined;
+    const nextPath = draftToPath(draft, extras);
+    const current =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search}`
+        : "";
+    if (current !== nextPath) {
+      router.replace(nextPath, { scroll: false });
+    }
+  }, [draft, router, searchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,31 +181,54 @@ export function CalcBoomApp() {
 
   useEffect(() => {
     const paid = searchParams.get("paid");
-    if (paid === "pending") {
-      toast.message("付款處理中", {
-        description: "綠界確認後會自動解鎖，稍候重新整理即可。",
-      });
-      const t = window.setTimeout(() => {
-        void fetch("/api/calcboom/unlock", { cache: "no-store" })
-          .then((r) => r.json())
-          .then((json: { unlocked?: boolean; authenticated?: boolean }) => {
-            setUnlocked(Boolean(json.unlocked));
-            setAuthenticated(Boolean(json.authenticated));
-            if (json.unlocked) {
-              toast.success("CalcBoom 已完整解鎖");
-              router.replace(CALCBOOM_BASE_PATH);
-            }
-          });
-      }, 1200);
-      return () => window.clearTimeout(t);
-    }
-  }, [searchParams, router]);
+    if (paid !== "pending") return;
+
+    toast.message("付款處理中", {
+      description: "綠界確認後會自動解鎖，計算狀態已保留。",
+    });
+
+    let tries = 0;
+    const poll = window.setInterval(() => {
+      tries += 1;
+      void fetch("/api/calcboom/unlock", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((json: { unlocked?: boolean; authenticated?: boolean }) => {
+          setUnlocked(Boolean(json.unlocked));
+          setAuthenticated(Boolean(json.authenticated));
+          if (json.unlocked) {
+            toast.success("CalcBoom 已完整解鎖，進階分析已開啟");
+            window.clearInterval(poll);
+            const cleaned = draftToPath(draft);
+            router.replace(cleaned);
+          }
+        });
+      if (tries >= 8) window.clearInterval(poll);
+    }, 1500);
+
+    return () => window.clearInterval(poll);
+  }, [searchParams, router, draft]);
 
   const result = useMemo(() => {
     if (kind === "shopping") return calculateShopping(shopping);
     if (kind === "sidehustle") return calculateSidehustle(sidehustle);
     return calculateSubscription(subscription);
   }, [kind, shopping, sidehustle, subscription]);
+
+  const sensitivity = useMemo(() => {
+    if (!unlocked) return null;
+    const input =
+      kind === "shopping"
+        ? shopping
+        : kind === "sidehustle"
+          ? sidehustle
+          : subscription;
+    return buildSensitivityReport(kind, input);
+  }, [unlocked, kind, shopping, sidehustle, subscription]);
+
+  const actions = useMemo(
+    () => (unlocked ? buildActionChecklist(kind, result) : null),
+    [unlocked, kind, result]
+  );
 
   const visibleTips = unlocked ? result.tips : result.tips.slice(0, 1);
   const meta = RATING_META[result.rating];
@@ -135,6 +248,7 @@ export function CalcBoomApp() {
   }
 
   function requireUnlockOrAuth(action: "unlock" | "history") {
+    saveDraftToSession(draft);
     if (!authenticated) {
       setUnlockOpen(true);
       return;
@@ -144,23 +258,37 @@ export function CalcBoomApp() {
       toast.message(
         action === "history" ? "儲存歷史需完整解鎖" : "解鎖完整避坑分析"
       );
-      return;
+    }
+  }
+
+  async function copyShareLink() {
+    const url = calcboomShareUrl(draft);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("已複製分享連結", {
+        description: "他人開啟可直接看到這組算帳結果",
+      });
+    } catch {
+      toast.error("複製失敗", { description: url });
     }
   }
 
   async function startCheckout() {
+    saveDraftToSession(draft);
     setPaying(true);
     try {
+      const returnPath = draftToPath(draft, { paid: "pending" });
       const res = await fetch("/api/calcboom/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ app_code: "calcboom" }),
+        body: JSON.stringify({
+          app_code: "calcboom",
+          return_path: returnPath,
+        }),
       });
 
       if (res.status === 401) {
-        window.location.assign(
-          `/login?next=${encodeURIComponent(CALCBOOM_BASE_PATH)}`
-        );
+        window.location.assign(loginHref);
         return;
       }
 
@@ -256,6 +384,10 @@ export function CalcBoomApp() {
           <p className="mt-3 text-base leading-relaxed text-slate-300 sm:text-lg">
             {CALCBOOM_PRODUCT.tagline}
           </p>
+          <p className="mt-2 text-xs text-slate-500">
+            免費：核心評級＋1 條避坑＋基礎分享卡　｜　NT$
+            {CALCBOOM_UNLOCK_PRICE}：敏感度分析＋完整 3 條避坑＋行動清單
+          </p>
         </section>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -277,15 +409,26 @@ export function CalcBoomApp() {
               </button>
             ))}
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={fillExample}
-            className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10 hover:text-white"
-          >
-            <Wand2 className="mr-2 h-4 w-4" />
-            一鍵填入爆款範例
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={fillExample}
+              className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10 hover:text-white"
+            >
+              <Wand2 className="mr-2 h-4 w-4" />
+              一鍵填入爆款範例
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={copyShareLink}
+              className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10 hover:text-white"
+            >
+              <Link2 className="mr-2 h-4 w-4" />
+              複製分享連結
+            </Button>
+          </div>
         </div>
 
         <p className="mt-2 text-xs text-slate-500">
@@ -473,14 +616,17 @@ export function CalcBoomApp() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold tracking-wider text-slate-400">
-                    即時評級
+                    即時評級{unlocked ? "・完整版" : "・免費核心"}
                   </p>
                   <div
                     className={cn(
                       "mt-2 inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-xl font-black",
-                      result.rating === "good" && "bg-emerald-400/15 text-emerald-300",
-                      result.rating === "caution" && "bg-amber-400/15 text-amber-200",
-                      result.rating === "trap" && "bg-rose-400/15 text-rose-300"
+                      result.rating === "good" &&
+                        "bg-emerald-400/15 text-emerald-300",
+                      result.rating === "caution" &&
+                        "bg-amber-400/15 text-amber-200",
+                      result.rating === "trap" &&
+                        "bg-rose-400/15 text-rose-300"
                     )}
                   >
                     <span>{meta.emoji}</span>
@@ -509,11 +655,14 @@ export function CalcBoomApp() {
                 {!unlocked ? (
                   <button
                     type="button"
-                    onClick={() => setUnlockOpen(true)}
+                    onClick={() => {
+                      saveDraftToSession(draft);
+                      setUnlockOpen(true);
+                    }}
                     className="flex w-full items-center justify-between rounded-2xl border border-dashed border-cyan-300/30 bg-cyan-400/5 px-4 py-3 text-left transition hover:bg-cyan-400/10"
                   >
                     <span className="text-sm text-cyan-100">
-                      還有 2 條進階避坑點未解鎖
+                      還有 2 條避坑＋敏感度分析＋行動清單未解鎖
                     </span>
                     <span className="text-xs font-bold text-cyan-300">
                       NT${CALCBOOM_UNLOCK_PRICE}
@@ -522,10 +671,27 @@ export function CalcBoomApp() {
                 ) : null}
               </div>
 
+              {actions ? (
+                <div className="mt-4 rounded-2xl border border-white/10 bg-black/25 p-3">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <CheckSquare className="h-4 w-4 text-cyan-300" />
+                    行動清單
+                  </p>
+                  <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-slate-300">
+                    {actions.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ol>
+                </div>
+              ) : null}
+
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button
                   type="button"
-                  onClick={() => setUnlockOpen(true)}
+                  onClick={() => {
+                    saveDraftToSession(draft);
+                    setUnlockOpen(true);
+                  }}
                   className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
                 >
                   NT${CALCBOOM_UNLOCK_PRICE} 完整解鎖
@@ -543,28 +709,50 @@ export function CalcBoomApp() {
               </div>
             </div>
 
+            {sensitivity ? <SensitivityPanel report={sensitivity} /> : null}
+
             <div className="rounded-3xl border border-white/10 bg-[#0b1220]/90 p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-bold text-white">Threads 爆款圖卡</h3>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={downloading}
-                  onClick={downloadCard}
-                  className="bg-white text-slate-900 hover:bg-slate-100"
-                >
-                  <Download className="mr-1.5 h-4 w-4" />
-                  下載 PNG
-                </Button>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-base font-bold text-white">
+                  Threads {unlocked ? "完整" : "基礎"}圖卡
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={copyShareLink}
+                    className="border-white/15 bg-white/5 text-slate-100 hover:bg-white/10"
+                  >
+                    <Link2 className="mr-1.5 h-4 w-4" />
+                    連結
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={downloading}
+                    onClick={downloadCard}
+                    className="bg-white text-slate-900 hover:bg-slate-100"
+                  >
+                    <Download className="mr-1.5 h-4 w-4" />
+                    下載 PNG
+                  </Button>
+                </div>
               </div>
               <div className="mx-auto max-w-sm">
-                <ShareCard ref={cardRef} kind={kind} result={result} />
+                <ShareCard
+                  ref={cardRef}
+                  kind={kind}
+                  result={result}
+                  unlocked={unlocked}
+                />
               </div>
               <div className="mt-4">
                 <ThreadsCopyBlock
                   kind={kind}
                   result={result}
                   unlocked={unlocked}
+                  shareUrl={calcboomShareUrl(draft)}
                 />
               </div>
             </div>
@@ -577,10 +765,10 @@ export function CalcBoomApp() {
         onClose={() => setUnlockOpen(false)}
         authenticated={authenticated}
         loading={paying}
+        loginHref={loginHref}
         onLogin={() => {
-          window.location.assign(
-            `/login?next=${encodeURIComponent(CALCBOOM_BASE_PATH)}`
-          );
+          saveDraftToSession(draft);
+          window.location.assign(loginHref);
         }}
         onPay={startCheckout}
       />

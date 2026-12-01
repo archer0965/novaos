@@ -39,18 +39,26 @@ export const metadata: Metadata = {
   ],
 };
 
+function CalcBoomFallback() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-16 text-slate-400">
+      載入算爆它…
+    </div>
+  );
+}
+
 export default function CalcBoomPage() {
   return (
     <div className="marketing-site min-h-screen bg-[#05070f] text-slate-50">
-      <NovaOSHeader activeApp="calcboom" variant="calcboom" showAuthLinks />
+      <Suspense
+        fallback={
+          <header className="sticky top-0 z-40 h-14 border-b border-white/10 bg-[#070b16]/85" />
+        }
+      >
+        <NovaOSHeader activeApp="calcboom" variant="calcboom" showAuthLinks />
+      </Suspense>
       <main>
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-6xl px-4 py-16 text-slate-400">
-              載入算爆它…
-            </div>
-          }
-        >
+        <Suspense fallback={<CalcBoomFallback />}>
           <CalcBoomApp />
         </Suspense>
       </main>

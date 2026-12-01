@@ -12,11 +12,11 @@ import {
 import {
   CALCBOOM_API_PREFIX,
   CALCBOOM_APP_CODE,
-  CALCBOOM_BASE_PATH,
   CALCBOOM_UNLOCK_PRICE,
   CALCBOOM_UNLOCK_SKU,
   encodeCalcboomOrderField,
   insertPendingNovaOrder,
+  sanitizeCalcboomReturnPath,
 } from "@/lib/calcboom";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +26,7 @@ export const runtime = "nodejs";
 const bodySchema = z.object({
   app_code: z.enum(["calcboom"]),
   sku: z.string().min(1).max(64).optional(),
+  return_path: z.string().max(800).optional(),
 });
 
 function tradeNoFor(appCode: NovaPaymentAppCode, userId: string): string {
@@ -72,13 +73,14 @@ export async function POST(request: Request) {
     const amount = CALCBOOM_UNLOCK_PRICE;
     const merchantTradeNo = tradeNoFor(appCode, user.id);
     const orderField = encodeCalcboomOrderField(sku, amount);
+    const clientBackPath = sanitizeCalcboomReturnPath(parsed.data.return_path);
 
     await insertPendingNovaOrder({
       userId: user.id,
       merchantTradeNo,
       amount,
       sku,
-      meta: { source: "api/ecpay/create" },
+      meta: { source: "api/ecpay/create", return_path: clientBackPath },
     });
 
     const checkout = createEcpayCheckout({
@@ -89,7 +91,7 @@ export async function POST(request: Request) {
       tradeDesc: "NovaOS CalcBoom 完整解鎖",
       itemName: "CalcBoom 算爆它 完整解鎖 x1",
       returnPath: `${CALCBOOM_API_PREFIX}/checkout/callback`,
-      clientBackPath: `${CALCBOOM_BASE_PATH}?paid=pending`,
+      clientBackPath,
       orderField,
     });
 

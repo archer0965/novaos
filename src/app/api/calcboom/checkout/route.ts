@@ -13,8 +13,20 @@ import {
   encodeCalcboomOrderField,
   hasCalcboomUnlock,
   insertPendingNovaOrder,
+  sanitizeCalcboomReturnPath,
 } from "@/lib/calcboom";
 import { createClient } from "@/lib/supabase/server";
+
+function stripPaidParam(path: string): string {
+  try {
+    const url = new URL(path, "https://paycheck.com.de");
+    url.searchParams.delete("paid");
+    const qs = url.searchParams.toString();
+    return qs ? `${url.pathname}?${qs}` : url.pathname;
+  } catch {
+    return CALCBOOM_BASE_PATH;
+  }
+}
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,6 +35,8 @@ const bodySchema = z
   .object({
     app_code: z.literal(CALCBOOM_APP_CODE).optional(),
     sku: z.literal(CALCBOOM_UNLOCK_SKU).optional(),
+    /** 帶回計算狀態的相對路徑，例如 /calcboom?k=shopping&price=... */
+    return_path: z.string().max(800).optional(),
   })
   .strict();
 
@@ -33,12 +47,25 @@ export async function POST(request: Request) {
       data: { user },
     } = await supabase.auth.getUser();
 
+    const json = await request.json().catch(() => ({}));
+    const parsed = bodySchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "無效的結帳參數", code: "BAD_BODY" },
+        { status: 400 }
+      );
+    }
+
+    const clientBackPath = sanitizeCalcboomReturnPath(parsed.data.return_path);
+
     if (!user) {
       return NextResponse.json(
         {
           error: "請先登入拓新雲端帳號後再解鎖。",
           code: "AUTH_REQUIRED",
-          loginPath: `/login?next=${encodeURIComponent(CALCBOOM_BASE_PATH)}`,
+          loginPath: `/login?next=${encodeURIComponent(
+            stripPaidParam(clientBackPath)
+          )}`,
         },
         { status: 401 }
       );
@@ -53,15 +80,6 @@ export async function POST(request: Request) {
 
     await assertEcpayReady();
 
-    const json = await request.json().catch(() => ({}));
-    const parsed = bodySchema.safeParse(json);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "無效的結帳參數", code: "BAD_BODY" },
-        { status: 400 }
-      );
-    }
-
     const sku = CALCBOOM_UNLOCK_SKU;
     const amount = CALCBOOM_UNLOCK_PRICE;
     const stamp = Date.now().toString(36).toUpperCase();
@@ -74,7 +92,7 @@ export async function POST(request: Request) {
       merchantTradeNo,
       amount,
       sku,
-      meta: { source: "api/calcboom/checkout" },
+      meta: { source: "api/calcboom/checkout", return_path: clientBackPath },
     });
 
     const checkout = createEcpayCheckout({
@@ -85,7 +103,7 @@ export async function POST(request: Request) {
       tradeDesc: "NovaOS CalcBoom 完整解鎖",
       itemName: "CalcBoom 算爆它 完整解鎖 x1",
       returnPath: `${CALCBOOM_API_PREFIX}/checkout/callback`,
-      clientBackPath: `${CALCBOOM_BASE_PATH}?paid=pending`,
+      clientBackPath,
       orderField,
     });
 

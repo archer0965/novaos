@@ -11,13 +11,18 @@ export function ThreadsCopyBlock({
   kind,
   result,
   unlocked,
+  shareUrl,
 }: {
   kind: CalculatorKind;
   result: AnyCalcResult;
   unlocked: boolean;
+  shareUrl?: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const text = buildThreadsCopy(kind, result, { unlocked });
+  const base = buildThreadsCopy(kind, result, { unlocked });
+  const text = shareUrl
+    ? `${base.replace("paycheck.com.de/calcboom", shareUrl.replace(/^https?:\/\//, ""))}`
+    : base;
 
   async function onCopy() {
     try {

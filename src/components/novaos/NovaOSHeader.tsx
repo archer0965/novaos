@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { GlobalNavbar } from "@/components/global-nav";
 import { CALCBOOM_BASE_PATH, CALCBOOM_PRODUCT } from "@/lib/calcboom/constants";
+import { resolveAuthNext } from "@/lib/trusted-returns";
 import { NOVA_MODULES } from "@/lib/novaos";
 import { SUBKEEPER_PRODUCT } from "@/lib/subkeeper";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ export function NovaOSHeader({
   showAuthLinks = true,
 }: NovaOSHeaderProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   if (variant === "app" && activeApp !== "calcboom") {
     return (
@@ -84,6 +86,17 @@ export function NovaOSHeader({
     activeApp === "hub" && pathname.startsWith(CALCBOOM_BASE_PATH)
       ? "calcboom"
       : activeApp;
+
+  const returnPath = (() => {
+    const qs = searchParams?.toString() || "";
+    if (pathname.startsWith(CALCBOOM_BASE_PATH)) {
+      return qs ? `${pathname}?${qs}` : pathname;
+    }
+    return CALCBOOM_BASE_PATH;
+  })();
+  const loginHref = `/login?next=${encodeURIComponent(
+    resolveAuthNext(returnPath, CALCBOOM_BASE_PATH)
+  )}`;
 
   return (
     <header
@@ -133,7 +146,7 @@ export function NovaOSHeader({
           {showAuthLinks ? (
             <>
               <Link
-                href={`/login?next=${encodeURIComponent(CALCBOOM_BASE_PATH)}`}
+                href={loginHref}
                 className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/5"
               >
                 登入

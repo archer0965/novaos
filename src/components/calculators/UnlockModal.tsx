@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Loader2, Lock, X } from "lucide-react";
-import { CALCBOOM_BASE_PATH, CALCBOOM_UNLOCK_PRICE } from "@/lib/calcboom/constants";
+import { CALCBOOM_UNLOCK_PRICE } from "@/lib/calcboom/constants";
 import { Button } from "@/components/ui/button";
 
 export function UnlockModal({
@@ -10,6 +10,7 @@ export function UnlockModal({
   onClose,
   authenticated,
   loading,
+  loginHref,
   onLogin,
   onPay,
 }: {
@@ -17,6 +18,7 @@ export function UnlockModal({
   onClose: () => void;
   authenticated: boolean;
   loading: boolean;
+  loginHref: string;
   onLogin: () => void;
   onPay: () => void;
 }) {
@@ -47,13 +49,14 @@ export function UnlockModal({
           <div>
             <p className="text-lg font-bold text-white">完整解鎖避坑分析</p>
             <p className="text-sm text-slate-400">
-              NovaOS 統一登入／綠界付款
+              NovaOS 統一登入／綠界付款（計算狀態會自動帶回）
             </p>
           </div>
         </div>
 
         <ul className="mt-4 space-y-2 text-sm text-slate-300">
-          <li>・解鎖全部 3 條避坑提醒</li>
+          <li>・解鎖全部 3 條避坑提醒＋行動清單</li>
+          <li>・變數敏感度：上下浮動時的損益臨界點</li>
           <li>・儲存算帳歷史到雲端</li>
           <li>・一次買斷 NT${CALCBOOM_UNLOCK_PRICE}，終身使用</li>
         </ul>
@@ -96,11 +99,8 @@ export function UnlockModal({
             條款與法律中心
           </Link>
           {" · "}
-          <Link
-            href={`/login?next=${encodeURIComponent(CALCBOOM_BASE_PATH)}`}
-            className="underline-offset-2 hover:underline"
-          >
-            登入頁
+          <Link href={loginHref} className="underline-offset-2 hover:underline">
+            登入頁（保留計算）
           </Link>
         </p>
       </div>

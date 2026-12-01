@@ -33,8 +33,6 @@ function statsFor(result: AnyCalcResult): { label: string; value: string }[] {
         { label: "年度總花費", value: `NT$ ${result.annualCost.toLocaleString("zh-TW")}` },
         { label: "單次真實成本", value: `NT$ ${result.costPerUse.toLocaleString("zh-TW")}` },
       ];
-    default:
-      return [];
   }
 }
 
@@ -42,13 +40,21 @@ export type ShareCardProps = {
   kind: CalculatorKind;
   result: AnyCalcResult;
   tipIndex?: number;
+  /** 免費版僅基礎分享卡（1 條避坑）；解鎖後標示完整版 */
+  unlocked?: boolean;
   className?: string;
 };
 
 export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(
-  function ShareCard({ kind, result, tipIndex = 0, className }, ref) {
+  function ShareCard(
+    { kind, result, tipIndex = 0, unlocked = false, className },
+    ref
+  ) {
     const meta = RATING_META[result.rating];
-    const tip = result.tips[Math.min(tipIndex, result.tips.length - 1)];
+    const safeTipIndex = unlocked
+      ? Math.min(tipIndex, result.tips.length - 1)
+      : 0;
+    const tip = result.tips[safeTipIndex];
     const watermark = shareCardWatermark(result.headline);
     const stats = statsFor(result);
 
@@ -87,7 +93,19 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(
             </div>
           </div>
 
-          <p className="mt-6 text-sm text-slate-400">{KIND_TITLE[kind]}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <p className="text-sm text-slate-400">{KIND_TITLE[kind]}</p>
+            <span
+              className={cn(
+                "rounded-md px-2 py-0.5 text-[10px] font-semibold tracking-wide",
+                unlocked
+                  ? "bg-cyan-400/20 text-cyan-200"
+                  : "bg-white/10 text-slate-300"
+              )}
+            >
+              {unlocked ? "完整版" : "基礎分享卡"}
+            </span>
+          </div>
 
           <div
             className={cn(
