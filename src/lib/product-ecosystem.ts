@@ -7,8 +7,7 @@ export type ProductCard = {
     | "hub"
     | "novashield"
     | "dimension"
-    | "subkeeper"
-    | "rebirth_game";
+    | "subkeeper";
   name: string;
   nameEn: string;
   tagline: string;
@@ -117,25 +116,6 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
     external: true,
     badge: "永久免費",
     accent: "emerald",
-  },
-  {
-    id: "rebirth_game",
-    name: "重生短劇放置遊戲",
-    nameEn: "Rebirth Idle Drama",
-    tagline: "掛機養成、境界突破與轉生天賦；綠界買月卡／通行證／每日限購包",
-    audience: "喜歡短劇世界觀與放置養成的休閒玩家",
-    highlights: [
-      "未登入可本地試玩，登入後同步存檔與上榜",
-      "五大境界：凡人社畜 → 無上神明",
-      "神豪／御鬼／御獸三系產出與轉生 PP",
-      "綠界 ECPay：免廣告月卡、賽季通行證、每日限購包",
-    ],
-    advantage: "沿用母站 Supabase Auth 與綠界金流，一帳號串接存檔與購買",
-    ctaLabel: "進入重生短劇",
-    href: "/rebirth-game",
-    external: false,
-    badge: "主站模組",
-    accent: "rose",
   },
 ];
 

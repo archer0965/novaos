@@ -12,7 +12,6 @@
 | 拓脈預約 | https://taiwanbiz.vercel.app | 獨立站（repo 待綁） |
 | 訂閱管家 | https://temporary-speedy-reef-cy4xhhu.vercel.app | 獨立站（repo 待綁） |
 | Nova商譽寶 | https://paycheck.com.de/novashield | 主站內建模組（`/novashield`） |
-| 重生短劇放置遊戲 | https://paycheck.com.de/rebirth-game | 主站內建模組（**永久路徑** `/rebirth-game`，不得變更） |
 
 ## 一次改多站 vs 只改一站
 
