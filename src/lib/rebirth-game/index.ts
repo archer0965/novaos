@@ -9,3 +9,4 @@ export * from "@/lib/rebirth-game/catalog";
 export * from "@/lib/rebirth-game/fulfillment";
 export * from "@/lib/rebirth-game/profile";
 export * from "@/lib/rebirth-game/talents";
+export * from "@/lib/rebirth-game/server-authority";

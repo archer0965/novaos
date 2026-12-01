@@ -33,6 +33,14 @@ export type RebirthGameState = {
   seasonPassBoosts: number;
   /** 上次轉生時間 ISO */
   lastPrestigeAt: string | null;
+  /** 伺服器權威中繼資料（節流、合併標記） */
+  authority?: {
+    lastActionAt?: string;
+    lastTriggerAt?: string;
+    triggerWindowStartedAt?: string;
+    triggerCountInWindow?: number;
+    guestMergedAt?: string | null;
+  };
 };
 
 export function taipeiDateString(date = new Date()): string {
@@ -123,6 +131,33 @@ export function normalizeGameState(
   const packResetDate = packReset === day ? packReset : day;
   if (packReset !== day) dailyPackPurchases = 0;
 
+  const authorityRaw = asObject(obj.authority);
+  const authority =
+    Object.keys(authorityRaw).length > 0
+      ? {
+          lastActionAt:
+            typeof authorityRaw.lastActionAt === "string"
+              ? authorityRaw.lastActionAt
+              : undefined,
+          lastTriggerAt:
+            typeof authorityRaw.lastTriggerAt === "string"
+              ? authorityRaw.lastTriggerAt
+              : undefined,
+          triggerWindowStartedAt:
+            typeof authorityRaw.triggerWindowStartedAt === "string"
+              ? authorityRaw.triggerWindowStartedAt
+              : undefined,
+          triggerCountInWindow: Math.max(
+            0,
+            Math.floor(sanitizeNumber(authorityRaw.triggerCountInWindow, 0))
+          ),
+          guestMergedAt:
+            typeof authorityRaw.guestMergedAt === "string"
+              ? authorityRaw.guestMergedAt
+              : null,
+        }
+      : undefined;
+
   return {
     wealthLevel: Math.max(0, Math.floor(sanitizeNumber(obj.wealthLevel, 0))),
     ghostLevel: Math.max(0, Math.floor(sanitizeNumber(obj.ghostLevel, 0))),
@@ -148,6 +183,7 @@ export function normalizeGameState(
     ),
     lastPrestigeAt:
       typeof obj.lastPrestigeAt === "string" ? obj.lastPrestigeAt : null,
+    ...(authority ? { authority } : {}),
   };
 }
 

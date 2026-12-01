@@ -26,6 +26,8 @@ import {
   totalAssets,
   totalProductionPerSecond,
   TRACK_IDS,
+  TRACK_LABELS,
+  TRIGGER_BURST_SECONDS,
   upgradeCost,
   type GameProfileRow,
   type TrackId,
@@ -67,8 +69,7 @@ function loadLocal(displayName?: string | null): LocalSave {
       ...parsed,
       state: { ...createDefaultGameState(), ...parsed.state },
       talents: parsed.talents || { wealth: 0, ghost: 0, beast: 0 },
-      displayName:
-        parsed.displayName || displayName?.trim() || "旅人",
+      displayName: parsed.displayName || displayName?.trim() || "旅人",
     };
   } catch {
     return defaultSave(displayName);
@@ -89,6 +90,15 @@ function profileToSave(p: GameProfileRow, fallbackName: string): LocalSave {
   };
 }
 
+type ServerAction =
+  | "settle_offline"
+  | "free_boost"
+  | "upgrade"
+  | "prestige"
+  | "breakthrough"
+  | "talent"
+  | "trigger";
+
 export function useRebirthGame(input: {
   initialUserId: string | null;
   initialDisplayName: string | null;
@@ -100,8 +110,10 @@ export function useRebirthGame(input: {
   const [syncing, setSyncing] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
+  const [actionPending, setActionPending] = useState(false);
   const settledOnce = useRef(false);
   const triggerLock = useRef(false);
+  const mergeAttempted = useRef(false);
 
   const pushEvent = useCallback((event: DramaEvent) => {
     setEvents((prev) => [event, ...prev].slice(0, 40));
@@ -125,6 +137,48 @@ export function useRebirthGame(input: {
     []
   );
 
+  const applyServerProfile = useCallback(
+    (profile: GameProfileRow, fallbackName: string) => {
+      const next = profileToSave(profile, fallbackName);
+      setSave(next);
+      localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(next));
+      return next;
+    },
+    []
+  );
+
+  const runServerAction = useCallback(
+    async (
+      action: ServerAction,
+      extras?: { track?: TrackId; claimDouble?: boolean }
+    ) => {
+      const res = await fetch("/api/rebirth-game/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          track: extras?.track,
+          claimDouble: extras?.claimDouble,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "伺服器拒絕此動作");
+      }
+      if (data.profile) {
+        applyServerProfile(
+          data.profile as GameProfileRow,
+          input.initialDisplayName || "旅人"
+        );
+      }
+      return data as {
+        result: Record<string, unknown>;
+        profile: GameProfileRow;
+      };
+    },
+    [applyServerProfile, input.initialDisplayName]
+  );
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -135,48 +189,87 @@ export function useRebirthGame(input: {
           pushEvent(
             createDramaEvent("system", {
               title: "本地試玩",
-              body: "未登入亦可體驗。存檔同步、上榜與購買請登入拓新雲端。",
+              body: "未登入亦可體驗。登入後會安全合併，之後以伺服器存檔為準。",
             })
           );
         }
         return;
       }
+
       try {
+        // 先嘗試合併本地訪客進度（雲端全新才會匯入；否則伺服器權威）
+        if (!mergeAttempted.current) {
+          mergeAttempted.current = true;
+          const mergeRes = await fetch("/api/rebirth-game/merge", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              displayName: local.displayName,
+              realmStage: local.realmStage,
+              title: local.title,
+              prestigeCount: local.prestigeCount,
+              prestigePoints: local.prestigePoints,
+              talents: local.talents,
+              state: local.state,
+            }),
+          });
+          const mergeData = await mergeRes.json();
+          if (mergeRes.ok && mergeData.profile) {
+            if (!cancelled) {
+              applyServerProfile(
+                mergeData.profile as GameProfileRow,
+                input.initialDisplayName || "旅人"
+              );
+              pushEvent(
+                createDramaEvent("system", {
+                  title: mergeData.merged ? "本地進度已合併" : "雲端存檔為準",
+                  body: String(mergeData.message || "已載入伺服器存檔"),
+                })
+              );
+            }
+            return;
+          }
+        }
+
         const res = await fetch("/api/rebirth-game/profile");
         const data = await res.json();
         if (data.authenticated && data.profile) {
-          const next = profileToSave(
-            data.profile as GameProfileRow,
-            input.initialDisplayName || "旅人"
-          );
           if (!cancelled) {
-            setSave(next);
-            localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(next));
+            applyServerProfile(
+              data.profile as GameProfileRow,
+              input.initialDisplayName || "旅人"
+            );
             pushEvent(
               createDramaEvent("system", {
                 title: "雲端存檔已載入",
-                body: `歡迎回來，${next.displayName}。`,
+                body: "關鍵動作改由伺服器校驗，防止竄改排行榜。",
               })
             );
           }
           return;
         }
       } catch {
-        /* local fallback */
+        /* fall through */
       }
       if (!cancelled) setSave(local);
     })();
     return () => {
       cancelled = true;
     };
-  }, [authenticated, input.initialDisplayName, pushEvent]);
+  }, [
+    authenticated,
+    applyServerProfile,
+    input.initialDisplayName,
+    pushEvent,
+  ]);
 
   useEffect(() => {
     if (!save) return;
+    // 訪客：本地持久化。登入後 localStorage 僅作快取鏡像（權威在伺服器）
     localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(save));
   }, [save]);
 
-  const settleOffline = useCallback(
+  const settleOfflineLocal = useCallback(
     (claimDouble = false) => {
       setSave((prev) => {
         if (!prev) return prev;
@@ -187,18 +280,19 @@ export function useRebirthGame(input: {
           seasonPassActive: prev.seasonPassActive,
           adFreeActive: isAdFreeActive(prev.adFreeExpiresAt),
           claimDouble,
+          enforceServerCaps: true,
         });
         if (result.gainedTotal > 0) {
-          const label = `+${formatBigNumber(result.gainedTotal)}${
-            result.doubleClaim ? " 雙倍" : ""
-          }`;
-          pushFloat(label, "boost");
+          pushFloat(
+            `+${formatBigNumber(result.gainedTotal)}${
+              result.doubleClaim ? " 雙倍" : ""
+            }`,
+            "boost"
+          );
           pushEvent(
             createDramaEvent("boost", {
               title: result.doubleClaim ? "雙倍離線收益" : "離線收益結算",
-              body: `掛機結算獲得 ${formatBigNumber(result.gainedTotal)}${
-                result.usedReducedRate ? "（含超時衰減）" : ""
-              }`,
+              body: `掛機結算獲得 ${formatBigNumber(result.gainedTotal)}`,
             })
           );
           toast.success(`結算 ${formatBigNumber(result.gainedTotal)}`);
@@ -211,10 +305,56 @@ export function useRebirthGame(input: {
     [pushEvent, pushFloat]
   );
 
+  const settleOffline = useCallback(
+    async (claimDouble = false) => {
+      if (!authenticated) {
+        settleOfflineLocal(claimDouble);
+        return;
+      }
+      try {
+        setActionPending(true);
+        const data = await runServerAction("settle_offline", { claimDouble });
+        const gained = Number(data.result.gainedTotal) || 0;
+        if (gained > 0) {
+          pushFloat(
+            `+${formatBigNumber(gained)}${
+              data.result.doubleClaim ? " 雙倍" : ""
+            }`,
+            "boost"
+          );
+          pushEvent(
+            createDramaEvent("boost", {
+              title: data.result.doubleClaim
+                ? "雙倍離線收益（伺服器）"
+                : "離線收益結算（伺服器）",
+              body: `依伺服器時間結算 ${formatBigNumber(gained)}`,
+            })
+          );
+          toast.success(`結算 ${formatBigNumber(gained)}`);
+        } else {
+          toast.message("目前沒有可結算的離線收益");
+        }
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "結算失敗");
+      } finally {
+        setActionPending(false);
+      }
+    },
+    [
+      authenticated,
+      pushEvent,
+      pushFloat,
+      runServerAction,
+      settleOfflineLocal,
+    ]
+  );
+
   useEffect(() => {
     if (!save || settledOnce.current) return;
     settledOnce.current = true;
-    const t = window.setTimeout(() => settleOffline(false), 250);
+    const t = window.setTimeout(() => {
+      void settleOffline(false);
+    }, 250);
     return () => window.clearTimeout(t);
   }, [save, settleOffline]);
 
@@ -270,7 +410,23 @@ export function useRebirthGame(input: {
     return { ...check, pointsWithTalent: withTalent };
   }, [save]);
 
-  function upgrade(track: TrackId) {
+  async function upgrade(track: TrackId) {
+    if (authenticated) {
+      try {
+        setActionPending(true);
+        const data = await runServerAction("upgrade", { track });
+        const level = Number(data.result.level) || 0;
+        const cost = Number(data.result.cost) || 0;
+        pushEvent(upgradeEvent(track, level, cost));
+        pushFloat(`Lv.${level}`, track);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "升級失敗");
+      } finally {
+        setActionPending(false);
+      }
+      return;
+    }
+
     setSave((prev) => {
       if (!prev) return prev;
       const level = levelsMap(prev.state)[track];
@@ -305,7 +461,30 @@ export function useRebirthGame(input: {
     });
   }
 
-  function onBoost() {
+  async function onBoost() {
+    if (authenticated) {
+      try {
+        setActionPending(true);
+        const data = await runServerAction("free_boost");
+        const gained = Number(data.result.gainedTotal) || 0;
+        pushFloat(`+${formatBigNumber(gained)}`, "boost");
+        pushEvent(
+          createDramaEvent("boost", {
+            title:
+              data.result.source === "season_pass"
+                ? "通行證加速（伺服器）"
+                : "每日免費加速（伺服器）",
+            body: `快轉短劇，瞬間灌入 ${formatBigNumber(gained)}`,
+          })
+        );
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "無法加速");
+      } finally {
+        setActionPending(false);
+      }
+      return;
+    }
+
     setSave((prev) => {
       if (!prev) return prev;
       const result = applyFreeBoost({
@@ -332,15 +511,31 @@ export function useRebirthGame(input: {
   }
 
   function onDoubleClaim() {
-    settleOffline(true);
+    void settleOffline(true);
   }
 
-  function onTrigger() {
-    if (triggerLock.current || !save) return;
+  async function onTrigger() {
+    if (triggerLock.current || !save || actionPending) return;
     triggerLock.current = true;
     window.setTimeout(() => {
       triggerLock.current = false;
     }, 450);
+
+    if (authenticated) {
+      try {
+        const data = await runServerAction("trigger");
+        const gained = Number(data.result.gainedTotal) || 0;
+        const track =
+          TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
+        pushFloat(`+${formatBigNumber(gained)}`, track);
+        pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
+      } catch (error) {
+        if (error instanceof Error && !/過快|上限/.test(error.message)) {
+          toast.error(error.message);
+        }
+      }
+      return;
+    }
 
     const burst =
       totalProductionPerSecond({
@@ -348,7 +543,7 @@ export function useRebirthGame(input: {
         talents: save.talents,
         prestigePoints: save.prestigePoints,
         seasonPassActive: save.seasonPassActive,
-      }) * 12;
+      }) * TRIGGER_BURST_SECONDS;
     const share = burst / TRACK_IDS.length;
     const track = TRACK_IDS[Math.floor(Math.random() * TRACK_IDS.length)]!;
     setSave((prev) => {
@@ -367,7 +562,27 @@ export function useRebirthGame(input: {
     pushEvent(createDramaEvent(track === "wealth" ? "trigger" : track));
   }
 
-  function onPrestige() {
+  async function onPrestige() {
+    if (authenticated) {
+      try {
+        setActionPending(true);
+        const data = await runServerAction("prestige");
+        const gained = Number(data.result.gainedPoints) || 0;
+        pushFloat(`+${gained} PP`, "prestige");
+        pushEvent(
+          createDramaEvent("prestige", {
+            body: `二次重生成功，獲得轉生點 ${gained}（伺服器校驗）。`,
+          })
+        );
+        toast.success(`轉生成功 +${gained} PP`);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "無法轉生");
+      } finally {
+        setActionPending(false);
+      }
+      return;
+    }
+
     setSave((prev) => {
       if (!prev) return prev;
       try {
@@ -398,7 +613,28 @@ export function useRebirthGame(input: {
     });
   }
 
-  function onBreakthrough() {
+  async function onBreakthrough() {
+    if (authenticated) {
+      try {
+        setActionPending(true);
+        const data = await runServerAction("breakthrough");
+        const title = String(data.result.title || "新境界");
+        const stage = Number(data.result.realmStage) || 0;
+        pushFloat(title, "breakthrough");
+        pushEvent(
+          createDramaEvent("breakthrough", {
+            body: `突破至「${title}」（階段 ${stage}/5，伺服器校驗）`,
+          })
+        );
+        toast.success(`突破成功：${title}`);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "無法突破");
+      } finally {
+        setActionPending(false);
+      }
+      return;
+    }
+
     setSave((prev) => {
       if (!prev) return prev;
       try {
@@ -428,7 +664,27 @@ export function useRebirthGame(input: {
     });
   }
 
-  function onTalent(track: TrackId) {
+  async function onTalent(track: TrackId) {
+    if (authenticated) {
+      try {
+        setActionPending(true);
+        const data = await runServerAction("talent", { track });
+        const level = Number(data.result.level) || 0;
+        const cost = Number(data.result.cost) || 0;
+        pushFloat(`${TRACK_LABELS[track]} Lv.${level}`, "talent");
+        pushEvent(
+          createDramaEvent("talent", {
+            body: `消耗 ${cost} PP，${TRACK_LABELS[track]}天賦升至 Lv.${level}（伺服器）`,
+          })
+        );
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "天賦升級失敗");
+      } finally {
+        setActionPending(false);
+      }
+      return;
+    }
+
     setSave((prev) => {
       if (!prev) return prev;
       const gate = canSpendPpOnTalent({
@@ -471,30 +727,31 @@ export function useRebirthGame(input: {
     }
     setSyncing(true);
     try {
-      const res = await fetch("/api/rebirth-game/profile", {
-        method: "PUT",
+      // 重新拉取伺服器權威存檔；必要時再嘗試一次合併（已合併則伺服器為準）
+      const mergeRes = await fetch("/api/rebirth-game/merge", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          display_name: save.displayName,
+          displayName: save.displayName,
+          realmStage: save.realmStage,
           title: save.title,
-          realm_stage: save.realmStage,
-          prestige_count: save.prestigeCount,
-          prestige_points: save.prestigePoints,
-          talent_levels: save.talents,
-          game_state: save.state,
+          prestigeCount: save.prestigeCount,
+          prestigePoints: save.prestigePoints,
+          talents: save.talents,
+          state: save.state,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "同步失敗");
-      toast.success("雲端存檔已同步");
-      if (data.profile) {
-        setSave(
-          profileToSave(
-            data.profile as GameProfileRow,
-            save.displayName
-          )
-        );
-      }
+      const mergeData = await mergeRes.json();
+      if (!mergeRes.ok) throw new Error(mergeData.error || "同步失敗");
+      applyServerProfile(
+        mergeData.profile as GameProfileRow,
+        save.displayName
+      );
+      toast.success(
+        mergeData.merged
+          ? "已合併本地進度，之後以伺服器為準"
+          : "已重新載入伺服器存檔"
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "同步失敗");
     } finally {
@@ -513,6 +770,19 @@ export function useRebirthGame(input: {
     }
     setBuying(sku);
     try {
+      if (sku === "daily_pack") {
+        const check = await fetch("/api/rebirth-game/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_daily_pack" }),
+        });
+        const checkData = await check.json();
+        if (!check.ok) throw new Error(checkData.error || "無法檢查限購資格");
+        if (checkData.result && checkData.result.ok === false) {
+          throw new Error(checkData.result.reason || "今日已達限購上限");
+        }
+      }
+
       const res = await fetch("/api/rebirth-game/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -557,6 +827,7 @@ export function useRebirthGame(input: {
     buying,
     shopOpen,
     setShopOpen,
+    actionPending,
     breakthrough,
     prestigePreview,
     breakthroughList: listBreakthroughRequirements(),

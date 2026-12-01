@@ -3,6 +3,7 @@ import {
   FREE_BOOST_SECONDS,
   OFFLINE_DOUBLE_CLAIM_MULTIPLIER,
   OFFLINE_FULL_HOURS,
+  OFFLINE_MAX_WALL_HOURS,
   OFFLINE_REDUCED_RATE,
   TRACK_IDS,
   type TrackId,
@@ -44,14 +45,26 @@ export function computeOfflineEarnings(input: {
   /** 是否使用雙倍領取（月卡免費或消耗 1 次每日免費加速） */
   claimDouble?: boolean;
   now?: Date;
+  /**
+   * 伺服器權威結算：以伺服器時鐘為準，並夾住最大牆上時間。
+   * 勿信任客戶端傳來的「現在時間」或倒退的 lastSettledAt。
+   */
+  enforceServerCaps?: boolean;
 }): OfflineSettlement {
   const now = input.now ?? new Date();
   const last = Date.parse(input.state.lastSettledAt);
-  const lastMs = Number.isFinite(last) ? last : now.getTime();
-  const elapsedSeconds = Math.max(
+  let lastMs = Number.isFinite(last) ? last : now.getTime();
+  // 未來時間戳視為作弊／時鐘漂移 → 以 now 起算（0 收益）
+  if (lastMs > now.getTime()) lastMs = now.getTime();
+
+  let elapsedSeconds = Math.max(
     0,
     Math.floor((now.getTime() - lastMs) / 1000)
   );
+  if (input.enforceServerCaps) {
+    const maxWall = OFFLINE_MAX_WALL_HOURS * 3600;
+    elapsedSeconds = Math.min(elapsedSeconds, maxWall);
+  }
 
   const fullSeconds = OFFLINE_FULL_HOURS * 3600;
   const fullPart = Math.min(elapsedSeconds, fullSeconds);

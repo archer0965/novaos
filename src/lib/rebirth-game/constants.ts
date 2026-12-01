@@ -98,6 +98,19 @@ export const BASE_UPGRADE_COST: Record<TrackId, number> = {
 export const OFFLINE_FULL_HOURS = 8;
 export const OFFLINE_REDUCED_RATE = 0.1;
 export const OFFLINE_DOUBLE_CLAIM_MULTIPLIER = 2;
+/** 伺服器端離線結算牆上時鐘上限（避免竄改時間戳無限刷） */
+export const OFFLINE_MAX_WALL_HOURS = 72;
+
+/** 主觸發（爆擊收割）伺服器節流 */
+export const TRIGGER_MIN_INTERVAL_MS = 450;
+export const TRIGGER_BURST_SECONDS = 12;
+export const TRIGGER_MAX_PER_MINUTE = 40;
+
+/** 合併／匯入本地存檔時的硬上限（防竄改灌榜） */
+export const MERGE_MAX_TRACK_LEVEL = 2_000;
+export const MERGE_MAX_PRESTIGE_COUNT = 5_000;
+export const MERGE_MAX_TALENT_LEVEL = 200;
+export const MERGE_MAX_BREAKTHROUGH_MATERIALS = 500;
 
 /** 每日免費加速（替代看廣告） */
 export const DAILY_FREE_BOOST_LIMIT = 3;

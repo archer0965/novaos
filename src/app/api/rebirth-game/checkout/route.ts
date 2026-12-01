@@ -9,12 +9,11 @@ import {
   encodeRebirthGameOrderField,
   isRebirthGameSku,
   REBIRTH_GAME_MODULE,
-  REBIRTH_GAME_PRODUCTS,
   resolveSkuAmount,
   skuDisplayName,
   ensureGameProfile,
-  normalizeGameState,
 } from "@/lib/rebirth-game";
+import { checkDailyPackEligibility } from "@/lib/rebirth-game/server-authority";
 import { getSiteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -79,12 +78,15 @@ export async function POST(request: Request) {
     });
 
     if (sku === "daily_pack") {
-      const state = normalizeGameState(profile.game_state);
-      if (
-        state.dailyPackPurchases >= REBIRTH_GAME_PRODUCTS.daily_pack.dailyLimit
-      ) {
+      const eligibility = checkDailyPackEligibility(profile);
+      if (!eligibility.ok) {
         return NextResponse.json(
-          { error: "今日每日限購包已達上限（每日 1 次）", code: "DAILY_LIMIT" },
+          {
+            error: eligibility.reason || "今日每日限購包已達上限",
+            code: "DAILY_LIMIT",
+            purchases: eligibility.purchases,
+            limit: eligibility.limit,
+          },
           { status: 429 }
         );
       }

@@ -28,7 +28,7 @@ export type GameProfileRow = {
   updated_at: string;
 };
 
-function mapRow(row: Record<string, unknown>): GameProfileRow {
+export function mapGameProfileRow(row: Record<string, unknown>): GameProfileRow {
   const state = normalizeGameState(row.game_state);
   return {
     user_id: String(row.user_id),
@@ -69,7 +69,7 @@ export async function ensureGameProfile(input: {
   if (readError) {
     throw new Error(readError.message);
   }
-  if (existing) return mapRow(existing as Record<string, unknown>);
+  if (existing) return mapGameProfileRow(existing as Record<string, unknown>);
 
   const now = new Date();
   const state = createDefaultGameState(now);
@@ -105,11 +105,11 @@ export async function ensureGameProfile(input: {
         .select("*")
         .eq("user_id", input.userId)
         .maybeSingle();
-      if (again) return mapRow(again as Record<string, unknown>);
+      if (again) return mapGameProfileRow(again as Record<string, unknown>);
     }
     throw new Error(insertError.message);
   }
-  return mapRow(created as Record<string, unknown>);
+  return mapGameProfileRow(created as Record<string, unknown>);
 }
 
 export async function claimRebirthGameTrade(input: {

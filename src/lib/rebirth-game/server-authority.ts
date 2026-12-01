@@ -1,0 +1,639 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  MERGE_MAX_BREAKTHROUGH_MATERIALS,
+  MERGE_MAX_PRESTIGE_COUNT,
+  MERGE_MAX_TALENT_LEVEL,
+  MERGE_MAX_TRACK_LEVEL,
+  REBIRTH_GAME_PRODUCTS,
+  TRACK_IDS,
+  TRIGGER_BURST_SECONDS,
+  TRIGGER_MAX_PER_MINUTE,
+  TRIGGER_MIN_INTERVAL_MS,
+  realmTitle,
+  type TrackId,
+} from "@/lib/rebirth-game/constants";
+import { clampNonNegative, sanitizeNumber } from "@/lib/rebirth-game/bignum";
+import {
+  applyBreakthrough,
+  canBreakthrough,
+} from "@/lib/rebirth-game/realms";
+import {
+  applyPrestige,
+  canPrestige,
+} from "@/lib/rebirth-game/prestige";
+import {
+  applyFreeBoost,
+  computeOfflineEarnings,
+  isAdFreeActive,
+} from "@/lib/rebirth-game/offline";
+import {
+  canSpendPpOnTalent,
+  spendPpOnTalent,
+} from "@/lib/rebirth-game/talents";
+import { upgradeCost, totalProductionPerSecond } from "@/lib/rebirth-game/economy";
+import {
+  levelsMap,
+  normalizeGameState,
+  normalizeTalentLevels,
+  taipeiDateString,
+  totalAssets,
+  type RebirthGameState,
+  type TalentLevels,
+} from "@/lib/rebirth-game/game-state";
+import {
+  ensureGameProfile,
+  mapGameProfileRow,
+  type GameProfileRow,
+} from "@/lib/rebirth-game/profile";
+
+export type GameActionType =
+  | "settle_offline"
+  | "free_boost"
+  | "upgrade"
+  | "prestige"
+  | "breakthrough"
+  | "talent"
+  | "trigger"
+  | "check_daily_pack";
+
+export class GameActionError extends Error {
+  code: string;
+  status: number;
+  constructor(message: string, code: string, status = 400) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+type AuthorityMeta = {
+  lastActionAt?: string;
+  lastTriggerAt?: string;
+  triggerWindowStartedAt?: string;
+  triggerCountInWindow?: number;
+  guestMergedAt?: string | null;
+};
+
+function readMeta(state: RebirthGameState): AuthorityMeta {
+  const raw = (state as RebirthGameState & { authority?: AuthorityMeta })
+    .authority;
+  if (!raw || typeof raw !== "object") return {};
+  return raw;
+}
+
+function writeMeta(
+  state: RebirthGameState,
+  meta: AuthorityMeta
+): RebirthGameState {
+  return {
+    ...state,
+    authority: meta,
+  } as RebirthGameState;
+}
+
+function scoresFromState(state: RebirthGameState) {
+  return {
+    wealth_score: clampNonNegative(state.wealthAssets),
+    ghost_score: clampNonNegative(state.ghostAssets),
+    beast_score: clampNonNegative(state.beastAssets),
+    total_score: totalAssets(state),
+  };
+}
+
+export function refreshDailyCounters(
+  state: RebirthGameState,
+  now = new Date()
+): RebirthGameState {
+  const day = taipeiDateString(now);
+  const next = { ...state };
+  if (next.dailyFreeBoostsResetDate !== day) {
+    next.dailyFreeBoostsUsed = 0;
+    next.dailyFreeBoostsResetDate = day;
+  }
+  if (next.dailyPackResetDate !== day) {
+    next.dailyPackPurchases = 0;
+    next.dailyPackResetDate = day;
+  }
+  return next;
+}
+
+export function checkDailyPackEligibility(
+  profile: GameProfileRow,
+  now = new Date()
+): { ok: boolean; reason?: string; purchases: number; limit: number } {
+  const state = refreshDailyCounters(
+    normalizeGameState(profile.game_state, now),
+    now
+  );
+  const limit = REBIRTH_GAME_PRODUCTS.daily_pack.dailyLimit;
+  if (state.dailyPackPurchases >= limit) {
+    return {
+      ok: false,
+      reason: "今日每日限購包已達上限",
+      purchases: state.dailyPackPurchases,
+      limit,
+    };
+  }
+  return { ok: true, purchases: state.dailyPackPurchases, limit };
+}
+
+export async function persistAuthoritativeProfile(input: {
+  userId: string;
+  profile: {
+    display_name: string;
+    title: string;
+    realm_stage: number;
+    prestige_count: number;
+    prestige_points: number;
+    talent_levels: TalentLevels;
+    game_state: RebirthGameState;
+    ad_free_expires_at: string | null;
+    season_pass_active: boolean;
+  };
+  expectedUpdatedAt?: string | null;
+  action: GameActionType;
+  meta?: Record<string, unknown>;
+}): Promise<GameProfileRow> {
+  const admin = createAdminClient();
+  const scores = scoresFromState(input.profile.game_state);
+  const payload = {
+    display_name: input.profile.display_name,
+    title: input.profile.title,
+    realm_stage: input.profile.realm_stage,
+    prestige_count: input.profile.prestige_count,
+    prestige_points: input.profile.prestige_points,
+    talent_levels: input.profile.talent_levels,
+    game_state: input.profile.game_state,
+    ad_free_expires_at: input.profile.ad_free_expires_at,
+    season_pass_active: input.profile.season_pass_active,
+    ...scores,
+  };
+
+  let query = admin
+    .from("game_profiles")
+    .update(payload)
+    .eq("user_id", input.userId);
+
+  if (input.expectedUpdatedAt) {
+    query = query.eq("updated_at", input.expectedUpdatedAt);
+  }
+
+  const { data, error } = await query.select("*").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) {
+    throw new GameActionError(
+      "存檔已被其他操作更新，請重新整理後再試",
+      "CONFLICT",
+      409
+    );
+  }
+
+  // Best-effort audit log（表可能尚未 migrate）
+  const { error: logError } = await admin.from("game_action_log").insert({
+    user_id: input.userId,
+    action: input.action,
+    meta: input.meta || {},
+  });
+  if (logError && logError.code !== "42P01") {
+    console.warn("[rebirth-game] action log", logError.message);
+  }
+
+  return mapGameProfileRow(data as Record<string, unknown>);
+}
+
+function profileBundle(profile: GameProfileRow) {
+  return {
+    display_name: profile.display_name,
+    title: profile.title,
+    realm_stage: profile.realm_stage,
+    prestige_count: profile.prestige_count,
+    prestige_points: profile.prestige_points,
+    talent_levels: profile.talent_levels,
+    game_state: profile.game_state,
+    ad_free_expires_at: profile.ad_free_expires_at,
+    season_pass_active: profile.season_pass_active,
+  };
+}
+
+export async function applyServerGameAction(input: {
+  userId: string;
+  action: GameActionType;
+  track?: TrackId;
+  claimDouble?: boolean;
+  displayName?: string | null;
+}): Promise<{ profile: GameProfileRow; result: Record<string, unknown> }> {
+  const now = new Date();
+  const existing = await ensureGameProfile({
+    userId: input.userId,
+    displayName: input.displayName,
+  });
+
+  let state = refreshDailyCounters(
+    normalizeGameState(existing.game_state, now),
+    now
+  );
+  let talents = normalizeTalentLevels(existing.talent_levels);
+  let prestigePoints = existing.prestige_points;
+  let prestigeCount = existing.prestige_count;
+  let realmStage = existing.realm_stage;
+  let title = existing.title;
+  const meta = readMeta(state);
+  const result: Record<string, unknown> = {};
+
+  switch (input.action) {
+    case "check_daily_pack": {
+      const check = checkDailyPackEligibility(
+        { ...existing, game_state: state },
+        now
+      );
+      return {
+        profile: existing,
+        result: check,
+      };
+    }
+    case "settle_offline": {
+      const settled = computeOfflineEarnings({
+        state,
+        talents,
+        prestigePoints,
+        seasonPassActive: existing.season_pass_active,
+        adFreeActive: isAdFreeActive(existing.ad_free_expires_at, now.getTime()),
+        claimDouble: Boolean(input.claimDouble),
+        now,
+        enforceServerCaps: true,
+      });
+      state = settled.state;
+      result.gainedTotal = settled.gainedTotal;
+      result.doubleClaim = settled.doubleClaim;
+      result.elapsedSeconds = settled.elapsedSeconds;
+      result.usedReducedRate = settled.usedReducedRate;
+      break;
+    }
+    case "free_boost": {
+      const boosted = applyFreeBoost({
+        state,
+        talents,
+        prestigePoints,
+        seasonPassActive: existing.season_pass_active,
+        preferSeasonPassBoost: true,
+        now,
+      });
+      if (!boosted.ok) {
+        throw new GameActionError(
+          boosted.reason || "無法加速",
+          "BOOST_DENIED",
+          429
+        );
+      }
+      state = boosted.state;
+      result.gainedTotal = boosted.gainedTotal;
+      result.source = boosted.source;
+      break;
+    }
+    case "upgrade": {
+      const track = input.track;
+      if (!track || !TRACK_IDS.includes(track)) {
+        throw new GameActionError("無效的升級系統", "BAD_TRACK");
+      }
+      const level = levelsMap(state)[track];
+      const cost = upgradeCost({ track, level });
+      const assets =
+        track === "wealth"
+          ? state.wealthAssets
+          : track === "ghost"
+            ? state.ghostAssets
+            : state.beastAssets;
+      if (assets + 1e-9 < cost) {
+        throw new GameActionError("資產不足，無法升級", "INSUFFICIENT_ASSETS");
+      }
+      if (track === "wealth") {
+        state = {
+          ...state,
+          wealthAssets: state.wealthAssets - cost,
+          wealthLevel: state.wealthLevel + 1,
+        };
+      } else if (track === "ghost") {
+        state = {
+          ...state,
+          ghostAssets: state.ghostAssets - cost,
+          ghostLevel: state.ghostLevel + 1,
+        };
+      } else {
+        state = {
+          ...state,
+          beastAssets: state.beastAssets - cost,
+          beastLevel: state.beastLevel + 1,
+        };
+      }
+      result.track = track;
+      result.level = level + 1;
+      result.cost = cost;
+      break;
+    }
+    case "prestige": {
+      const gate = canPrestige({ state, now: now.getTime() });
+      if (!gate.ok) {
+        throw new GameActionError(gate.reason || "無法轉生", "PRESTIGE_DENIED");
+      }
+      const applied = applyPrestige({
+        state,
+        talents,
+        prestigePoints,
+        prestigeCount,
+        now,
+      });
+      state = applied.state;
+      talents = applied.talents;
+      prestigePoints = applied.prestigePoints;
+      prestigeCount = applied.prestigeCount;
+      result.gainedPoints = applied.gainedPoints;
+      break;
+    }
+    case "breakthrough": {
+      const gate = canBreakthrough({
+        realmStage,
+        prestigeCount,
+        totalScore: totalAssets(state),
+        state,
+      });
+      if (!gate.ok) {
+        throw new GameActionError(
+          gate.reason || "無法突破",
+          "BREAKTHROUGH_DENIED"
+        );
+      }
+      const applied = applyBreakthrough({
+        realmStage,
+        prestigeCount,
+        totalScore: totalAssets(state),
+        state,
+      });
+      realmStage = applied.realmStage;
+      title = applied.title;
+      state = applied.state;
+      result.realmStage = realmStage;
+      result.title = title;
+      break;
+    }
+    case "talent": {
+      const track = input.track;
+      if (!track || !TRACK_IDS.includes(track)) {
+        throw new GameActionError("無效的天賦方向", "BAD_TRACK");
+      }
+      const gate = canSpendPpOnTalent({
+        talents,
+        prestigePoints,
+        track,
+      });
+      if (!gate.ok) {
+        throw new GameActionError(gate.reason || "無法升級天賦", "TALENT_DENIED");
+      }
+      const spent = spendPpOnTalent({ talents, prestigePoints, track });
+      talents = spent.talents;
+      prestigePoints = spent.prestigePoints;
+      result.track = track;
+      result.cost = spent.cost;
+      result.level = spent.talents[track];
+      break;
+    }
+    case "trigger": {
+      const lastTrigger = meta.lastTriggerAt
+        ? Date.parse(meta.lastTriggerAt)
+        : 0;
+      if (
+        Number.isFinite(lastTrigger) &&
+        now.getTime() - lastTrigger < TRIGGER_MIN_INTERVAL_MS
+      ) {
+        throw new GameActionError("操作過快", "RATE_LIMIT", 429);
+      }
+      let windowStart = meta.triggerWindowStartedAt
+        ? Date.parse(meta.triggerWindowStartedAt)
+        : NaN;
+      let count = Math.max(0, Math.floor(meta.triggerCountInWindow || 0));
+      if (!Number.isFinite(windowStart) || now.getTime() - windowStart > 60_000) {
+        windowStart = now.getTime();
+        count = 0;
+      }
+      if (count >= TRIGGER_MAX_PER_MINUTE) {
+        throw new GameActionError("本分鐘觸發次數已達上限", "RATE_LIMIT", 429);
+      }
+      const burst =
+        totalProductionPerSecond({
+          levels: levelsMap(state),
+          talents,
+          prestigePoints,
+          seasonPassActive: existing.season_pass_active,
+        }) * TRIGGER_BURST_SECONDS;
+      const share = burst / TRACK_IDS.length;
+      state = {
+        ...state,
+        wealthAssets: state.wealthAssets + share,
+        ghostAssets: state.ghostAssets + share,
+        beastAssets: state.beastAssets + share,
+      };
+      meta.lastTriggerAt = now.toISOString();
+      meta.triggerWindowStartedAt = new Date(windowStart).toISOString();
+      meta.triggerCountInWindow = count + 1;
+      result.gainedTotal = burst;
+      break;
+    }
+    default:
+      throw new GameActionError("未知動作", "BAD_ACTION");
+  }
+
+  meta.lastActionAt = now.toISOString();
+  state = writeMeta(state, meta);
+
+  const nextProfile = {
+    ...profileBundle(existing),
+    title,
+    realm_stage: realmStage,
+    prestige_count: prestigeCount,
+    prestige_points: prestigePoints,
+    talent_levels: talents,
+    game_state: state,
+  };
+
+  const saved = await persistAuthoritativeProfile({
+    userId: input.userId,
+    profile: nextProfile,
+    expectedUpdatedAt: existing.updated_at,
+    action: input.action,
+    meta: result,
+  });
+
+  return { profile: saved, result };
+}
+
+function isFreshCloudProfile(profile: GameProfileRow): boolean {
+  const levels = levelsMap(profile.game_state);
+  const assets = totalAssets(profile.game_state);
+  return (
+    profile.prestige_count === 0 &&
+    profile.prestige_points === 0 &&
+    profile.realm_stage <= 1 &&
+    levels.wealth === 0 &&
+    levels.ghost === 0 &&
+    levels.beast === 0 &&
+    assets < 50 &&
+    !profile.season_pass_active &&
+    !isAdFreeActive(profile.ad_free_expires_at)
+  );
+}
+
+function clampImportedLocal(input: {
+  displayName?: string;
+  realmStage?: number;
+  title?: string;
+  prestigeCount?: number;
+  prestigePoints?: number;
+  talents?: TalentLevels;
+  state?: unknown;
+  now: Date;
+}): {
+  display_name: string;
+  title: string;
+  realm_stage: number;
+  prestige_count: number;
+  prestige_points: number;
+  talent_levels: TalentLevels;
+  game_state: RebirthGameState;
+} {
+  const talents = normalizeTalentLevels(input.talents);
+  for (const track of TRACK_IDS) {
+    talents[track] = Math.min(
+      MERGE_MAX_TALENT_LEVEL,
+      Math.max(0, Math.floor(talents[track]))
+    );
+  }
+
+  const state = normalizeGameState(input.state, input.now);
+  state.wealthLevel = Math.min(
+    MERGE_MAX_TRACK_LEVEL,
+    Math.max(0, Math.floor(state.wealthLevel))
+  );
+  state.ghostLevel = Math.min(
+    MERGE_MAX_TRACK_LEVEL,
+    Math.max(0, Math.floor(state.ghostLevel))
+  );
+  state.beastLevel = Math.min(
+    MERGE_MAX_TRACK_LEVEL,
+    Math.max(0, Math.floor(state.beastLevel))
+  );
+  state.breakthroughMaterials = Math.min(
+    MERGE_MAX_BREAKTHROUGH_MATERIALS,
+    Math.max(0, Math.floor(state.breakthroughMaterials))
+  );
+  // 資產以「當前等級 × 合理離線產出」粗估上限，避免灌入天文數字上榜
+  const rate = totalProductionPerSecond({
+    levels: levelsMap(state),
+    talents,
+    prestigePoints: Math.min(
+      MERGE_MAX_PRESTIGE_COUNT * 50,
+      sanitizeNumber(input.prestigePoints, 0)
+    ),
+    seasonPassActive: false,
+  });
+  const assetCap = Math.max(1_000, rate * 72 * 3600 * 2);
+  state.wealthAssets = Math.min(assetCap, clampNonNegative(state.wealthAssets));
+  state.ghostAssets = Math.min(assetCap, clampNonNegative(state.ghostAssets));
+  state.beastAssets = Math.min(assetCap, clampNonNegative(state.beastAssets));
+  // 伺服器時鐘接管結算錨點
+  state.lastSettledAt = input.now.toISOString();
+  state.dailyFreeBoostsUsed = 0;
+  state.dailyFreeBoostsResetDate = taipeiDateString(input.now);
+  state.dailyPackPurchases = 0;
+  state.dailyPackResetDate = taipeiDateString(input.now);
+  state.lastPrestigeAt = null;
+  state.seasonPassBoosts = 0; // 付費資源只認雲端
+
+  const realmStage = Math.min(
+    5,
+    Math.max(1, Math.floor(sanitizeNumber(input.realmStage, 1)))
+  );
+  const prestigeCount = Math.min(
+    MERGE_MAX_PRESTIGE_COUNT,
+    Math.max(0, Math.floor(sanitizeNumber(input.prestigeCount, 0)))
+  );
+  const prestigePoints = Math.min(
+    MERGE_MAX_PRESTIGE_COUNT * 50,
+    Math.max(0, sanitizeNumber(input.prestigePoints, 0))
+  );
+
+  return {
+    display_name: (input.displayName || "旅人").trim().slice(0, 40) || "旅人",
+    title: realmTitle(realmStage),
+    realm_stage: realmStage,
+    prestige_count: prestigeCount,
+    prestige_points: prestigePoints,
+    talent_levels: talents,
+    game_state: writeMeta(state, {
+      guestMergedAt: input.now.toISOString(),
+      lastActionAt: input.now.toISOString(),
+    }),
+  };
+}
+
+/**
+ * 訪客本地進度 → 雲端合併。
+ * - 雲端仍為全新存檔：允許一次夾住後的匯入
+ * - 雲端已有進度／已合併過：一律以伺服器為準
+ */
+export async function mergeGuestSaveToServer(input: {
+  userId: string;
+  displayName?: string | null;
+  local: {
+    displayName?: string;
+    realmStage?: number;
+    title?: string;
+    prestigeCount?: number;
+    prestigePoints?: number;
+    talents?: TalentLevels;
+    state?: unknown;
+  };
+}): Promise<{
+  merged: boolean;
+  reason: "imported_guest" | "server_authoritative" | "already_merged";
+  profile: GameProfileRow;
+}> {
+  const now = new Date();
+  const existing = await ensureGameProfile({
+    userId: input.userId,
+    displayName: input.displayName,
+  });
+  const meta = readMeta(existing.game_state);
+  if (meta.guestMergedAt) {
+    return {
+      merged: false,
+      reason: "already_merged",
+      profile: existing,
+    };
+  }
+  if (!isFreshCloudProfile(existing)) {
+    return {
+      merged: false,
+      reason: "server_authoritative",
+      profile: existing,
+    };
+  }
+
+  const imported = clampImportedLocal({
+    ...input.local,
+    displayName: input.local.displayName || input.displayName || existing.display_name,
+    now,
+  });
+
+  const saved = await persistAuthoritativeProfile({
+    userId: input.userId,
+    profile: {
+      ...imported,
+      ad_free_expires_at: existing.ad_free_expires_at,
+      season_pass_active: existing.season_pass_active,
+    },
+    expectedUpdatedAt: existing.updated_at,
+    action: "settle_offline",
+    meta: { merge: "imported_guest" },
+  });
+
+  return { merged: true, reason: "imported_guest", profile: saved };
+}

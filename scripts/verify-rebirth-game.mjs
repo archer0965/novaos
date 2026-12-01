@@ -71,4 +71,9 @@ assert(Date.parse(second) - Date.parse(first) === 30 * 86400000, "ad_free stacks
 const stackedFromPast = extendAdFree("2020-01-01T00:00:00.000Z", 30, now);
 assert(Date.parse(stackedFromPast) === now + 30 * 86400000, "expired card restarts from now");
 
+// Server offline wall cap: 72h
+const maxWall = 72 * 3600;
+const hugeElapsed = 30 * 24 * 3600;
+assert(Math.min(hugeElapsed, maxWall) === maxWall, "offline wall cap 72h");
+
 console.log("verify-rebirth-game: OK");

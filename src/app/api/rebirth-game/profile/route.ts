@@ -3,10 +3,6 @@ import { z } from "zod";
 import {
   createDefaultGameState,
   ensureGameProfile,
-  normalizeGameState,
-  normalizeTalentLevels,
-  realmTitle,
-  totalAssets,
 } from "@/lib/rebirth-game";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,20 +10,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const syncSchema = z.object({
-  display_name: z.string().trim().max(40).optional(),
-  title: z.string().trim().max(40).optional(),
-  realm_stage: z.number().int().min(1).max(5).optional(),
-  prestige_count: z.number().int().min(0).optional(),
-  prestige_points: z.number().min(0).optional(),
-  talent_levels: z
-    .object({
-      wealth: z.number().int().min(0),
-      ghost: z.number().int().min(0),
-      beast: z.number().int().min(0),
-    })
-    .optional(),
-  game_state: z.unknown().optional(),
+const renameSchema = z.object({
+  display_name: z.string().trim().min(1).max(40),
 });
 
 export async function GET() {
@@ -61,6 +45,12 @@ export async function GET() {
       authenticated: true,
       userId: user.id,
       profile,
+      serverTime: new Date().toISOString(),
+      authority: {
+        progressionWrites: "api/rebirth-game/action",
+        mergeGuest: "api/rebirth-game/merge",
+        profilePut: "display_name_only",
+      },
     });
   } catch (error) {
     console.error("[rebirth-game/profile GET]", error);
@@ -71,7 +61,10 @@ export async function GET() {
   }
 }
 
-/** 登入後同步本地試玩進度（覆蓋雲端存檔的進度欄位；不覆寫付費權益） */
+/**
+ * 僅允許更新顯示名稱。
+ * 數值／境界／排行榜分數必須走 /api/rebirth-game/action（伺服器權威）。
+ */
 export async function PUT(request: Request) {
   try {
     const supabase = createClient();
@@ -82,7 +75,7 @@ export async function PUT(request: Request) {
     if (!user) {
       return NextResponse.json(
         {
-          error: "請先登入以同步存檔",
+          error: "請先登入",
           code: "AUTH_REQUIRED",
           loginPath: `/login?next=${encodeURIComponent("/rebirth-game")}`,
         },
@@ -91,12 +84,36 @@ export async function PUT(request: Request) {
     }
 
     const json = await request.json().catch(() => ({}));
-    const parsed = syncSchema.safeParse(json);
-    if (!parsed.success) {
-      return NextResponse.json({ error: "存檔格式無效" }, { status: 400 });
+
+    // 拒絕舊版「整包覆寫存檔」payload，避免前端誤用竄改排行榜
+    if (
+      json.game_state != null ||
+      json.talent_levels != null ||
+      json.prestige_points != null ||
+      json.prestige_count != null ||
+      json.realm_stage != null ||
+      json.wealth_score != null ||
+      json.total_score != null
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "進度欄位不可透過 profile PUT 寫入，請改呼叫 /api/rebirth-game/action 或 /merge",
+          code: "USE_ACTION_API",
+        },
+        { status: 400 }
+      );
     }
 
-    const existing = await ensureGameProfile({
+    const parsed = renameSchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "僅支援更新 display_name" },
+        { status: 400 }
+      );
+    }
+
+    await ensureGameProfile({
       userId: user.id,
       displayName:
         (user.user_metadata?.shop_name as string | undefined) ||
@@ -104,57 +121,10 @@ export async function PUT(request: Request) {
         null,
     });
 
-    const state = normalizeGameState(
-      parsed.data.game_state ?? existing.game_state
-    );
-    // Preserve IAP-granted boosts / purchase counters from server when higher
-    state.seasonPassBoosts = Math.max(
-      state.seasonPassBoosts,
-      existing.game_state.seasonPassBoosts
-    );
-    state.dailyPackPurchases = Math.max(
-      state.dailyPackPurchases,
-      existing.game_state.dailyPackPurchases
-    );
-    state.breakthroughMaterials = Math.max(
-      state.breakthroughMaterials,
-      existing.game_state.breakthroughMaterials
-    );
-
-    const talents = normalizeTalentLevels(
-      parsed.data.talent_levels ?? existing.talent_levels
-    );
-    const realmStage = parsed.data.realm_stage ?? existing.realm_stage;
-    const update = {
-      display_name:
-        parsed.data.display_name?.trim() ||
-        existing.display_name ||
-        "旅人",
-      title: parsed.data.title?.trim() || realmTitle(realmStage),
-      realm_stage: realmStage,
-      prestige_count: Math.max(
-        existing.prestige_count,
-        parsed.data.prestige_count ?? existing.prestige_count
-      ),
-      prestige_points: Math.max(
-        existing.prestige_points,
-        parsed.data.prestige_points ?? existing.prestige_points
-      ),
-      talent_levels: talents,
-      game_state: state,
-      wealth_score: state.wealthAssets,
-      ghost_score: state.ghostAssets,
-      beast_score: state.beastAssets,
-      total_score: totalAssets(state),
-      // Never let client wipe paid entitlements
-      ad_free_expires_at: existing.ad_free_expires_at,
-      season_pass_active: existing.season_pass_active,
-    };
-
     const admin = createAdminClient();
     const { data, error } = await admin
       .from("game_profiles")
-      .update(update)
+      .update({ display_name: parsed.data.display_name })
       .eq("user_id", user.id)
       .select("*")
       .single();
@@ -163,19 +133,16 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    const { mapGameProfileRow } = await import("@/lib/rebirth-game/profile");
     return NextResponse.json({
       authenticated: true,
       userId: user.id,
-      profile: {
-        ...data,
-        talent_levels: normalizeTalentLevels(data.talent_levels),
-        game_state: normalizeGameState(data.game_state),
-      },
+      profile: mapGameProfileRow(data as Record<string, unknown>),
     });
   } catch (error) {
     console.error("[rebirth-game/profile PUT]", error);
     return NextResponse.json(
-      { error: "無法同步遊戲存檔" },
+      { error: "無法更新顯示名稱" },
       { status: 500 }
     );
   }
