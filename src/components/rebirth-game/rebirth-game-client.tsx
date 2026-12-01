@@ -15,6 +15,7 @@ import { StatusHud } from "@/components/rebirth-game/status-hud";
 import { useRebirthGame } from "@/components/rebirth-game/use-rebirth-game";
 import { isAdFreeActive } from "@/lib/rebirth-game";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function RebirthGameClient({
   initialUserId,
@@ -69,7 +70,8 @@ export function RebirthGameClient({
         className="sticky top-0 z-40 border-white/10 bg-[#070d1c]/92 text-white backdrop-blur supports-[backdrop-filter]:bg-[#070d1c]/80"
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-3 pt-4 sm:px-4 sm:space-y-5 md:py-8 md:pt-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-3 px-3 pt-3 sm:space-y-4 sm:px-4 sm:pt-4 md:py-8 md:pt-6">
+        {/* 1) 精簡狀態列 + 2×2 分數 */}
         <StatusHud
           save={game.save}
           rates={game.rates}
@@ -77,11 +79,14 @@ export function RebirthGameClient({
           authenticated={game.authenticated}
           syncing={game.syncing}
           actionPending={game.actionPending}
+          cloudError={game.cloudError}
+          compactScores
           onSync={() => void game.syncToCloud()}
           onOpenShop={() => game.setShopOpen(true)}
           onBeforeLogin={() => game.flushGuestProgress()}
         />
 
+        {/* 2) 打臉主舞台：Log 牆 + 巨型 CTA（首屏核心） */}
         <EventLogWall
           events={game.events}
           floats={game.floats}
@@ -94,25 +99,49 @@ export function RebirthGameClient({
           onDoubleClaim={game.onDoubleClaim}
         />
 
-        <GrowthPanels
-          save={game.save}
-          rates={game.rates}
-          breakthrough={game.breakthrough}
-          prestigePreview={game.prestigePreview}
-          breakthroughList={game.breakthroughList}
-          disabled={game.actionPending}
-          lastPulls={game.lastPulls}
-          onUpgrade={(track) => void game.upgrade(track)}
-          onBreakthrough={() => void game.onBreakthrough()}
-          onPrestige={() => void game.onPrestige()}
-          onTalent={(track) => void game.onTalent(track)}
-          onSummon={(pool, count) => void game.summon(pool, count)}
-        />
-
-        <LeaderboardPanel
-          userId={game.userId}
-          authenticated={game.authenticated}
-        />
+        {/* 3) 養成／轉生／抽卡／排行 → 分頁，避免首屏被報表淹沒 */}
+        <section className="rebirth-panel rounded-2xl border border-white/10 bg-[#0b1224]/85 p-3 sm:rounded-3xl sm:p-4 md:p-5">
+          <Tabs defaultValue="growth">
+            <TabsList className="rebirth-tab-strip mb-3 h-auto bg-white/5 p-1 sm:mb-4">
+              <TabsTrigger
+                value="growth"
+                className="rebirth-touch shrink-0 data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950"
+              >
+                養成／轉生／抽卡
+              </TabsTrigger>
+              <TabsTrigger
+                value="board"
+                className="rebirth-touch shrink-0 data-[state=active]:bg-sky-400 data-[state=active]:text-slate-950"
+              >
+                排行榜
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="growth" className="mt-0 outline-none">
+              <GrowthPanels
+                save={game.save}
+                rates={game.rates}
+                breakthrough={game.breakthrough}
+                prestigePreview={game.prestigePreview}
+                breakthroughList={game.breakthroughList}
+                disabled={game.actionPending}
+                lastPulls={game.lastPulls}
+                onUpgrade={(track) => void game.upgrade(track)}
+                onBreakthrough={() => void game.onBreakthrough()}
+                onPrestige={() => void game.onPrestige()}
+                onTalent={(track) => void game.onTalent(track)}
+                onSummon={(pool, count) => void game.summon(pool, count)}
+                embedded
+              />
+            </TabsContent>
+            <TabsContent value="board" className="mt-0 outline-none">
+              <LeaderboardPanel
+                userId={game.userId}
+                authenticated={game.authenticated}
+                embedded
+              />
+            </TabsContent>
+          </Tabs>
+        </section>
 
         <div className="flex justify-center pb-1">
           <Button

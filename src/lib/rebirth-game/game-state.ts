@@ -64,6 +64,13 @@ export function taipeiDateString(date = new Date()): string {
   }).format(date);
 }
 
+/** 新手開局資產（可立刻打臉／升級，避免全 0 空殼） */
+export const STARTER_ASSETS = {
+  wealth: 200,
+  ghost: 180,
+  beast: 190,
+} as const;
+
 export function createDefaultGameState(
   now = new Date()
 ): RebirthGameState {
@@ -72,9 +79,9 @@ export function createDefaultGameState(
     wealthLevel: 0,
     ghostLevel: 0,
     beastLevel: 0,
-    wealthAssets: 0,
-    ghostAssets: 0,
-    beastAssets: 0,
+    wealthAssets: STARTER_ASSETS.wealth,
+    ghostAssets: STARTER_ASSETS.ghost,
+    beastAssets: STARTER_ASSETS.beast,
     lastSettledAt: now.toISOString(),
     dailyFreeBoostsUsed: 0,
     dailyFreeBoostsResetDate: day,
@@ -85,6 +92,20 @@ export function createDefaultGameState(
     lastPrestigeAt: null,
     gacha: createDefaultGachaState(),
   };
+}
+
+/** 雲端空殼存檔（三系等級與資產全 0、未合併）→ 補發新手包 */
+export function isEmptyFreshGameState(state: RebirthGameState): boolean {
+  return (
+    state.wealthLevel === 0 &&
+    state.ghostLevel === 0 &&
+    state.beastLevel === 0 &&
+    state.wealthAssets === 0 &&
+    state.ghostAssets === 0 &&
+    state.beastAssets === 0 &&
+    !state.authority?.guestMergedAt &&
+    !state.authority?.lastTriggerAt
+  );
 }
 
 function asObject(raw: unknown): Record<string, unknown> {

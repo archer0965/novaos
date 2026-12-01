@@ -28,6 +28,7 @@ export function GrowthPanels({
   breakthroughList,
   disabled,
   lastPulls,
+  embedded,
   onUpgrade,
   onBreakthrough,
   onPrestige,
@@ -50,6 +51,8 @@ export function GrowthPanels({
   breakthroughList: BreakthroughRequirement[];
   disabled?: boolean;
   lastPulls?: SummonPullResult[] | null;
+  /** 包在外層 Tabs 時去掉雙重邊框 */
+  embedded?: boolean;
   onUpgrade: (track: TrackId) => void;
   onBreakthrough: () => void;
   onPrestige: () => void;
@@ -62,7 +65,13 @@ export function GrowthPanels({
     breakthroughList.find((r) => r.toStage === save.realmStage + 1);
 
   return (
-    <section className="rebirth-panel rounded-2xl border border-white/10 bg-[#0b1224]/85 p-3 sm:rounded-3xl sm:p-4 md:p-5">
+    <section
+      className={
+        embedded
+          ? "min-w-0"
+          : "rebirth-panel rounded-2xl border border-white/10 bg-[#0b1224]/85 p-3 sm:rounded-3xl sm:p-4 md:p-5"
+      }
+    >
       <Tabs defaultValue="upgrade">
         <TabsList className="rebirth-tab-strip mb-4 h-auto bg-white/5 p-1">
           <TabsTrigger value="upgrade" className={TAB_TRIGGER}>

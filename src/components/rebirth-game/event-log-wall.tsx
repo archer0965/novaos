@@ -92,11 +92,11 @@ export function EventLogWall({
           <div className="space-y-2">
             <Button
               size="lg"
-              className="rebirth-touch h-12 w-full bg-gradient-to-r from-amber-400 to-orange-500 text-base font-semibold text-slate-950 hover:from-amber-300 hover:to-orange-400"
+              className="rebirth-touch h-14 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-lg font-bold tracking-wide text-slate-950 shadow-[0_12px_40px_rgba(251,146,60,0.35)] hover:from-amber-300 hover:via-orange-400 hover:to-rose-400 sm:h-16 sm:text-xl"
               disabled={disabled}
               onClick={onTrigger}
             >
-              爆擊收割 · 打臉開演
+              猛擊打臉／系統簽到
             </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button

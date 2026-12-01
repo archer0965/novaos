@@ -3,6 +3,7 @@ import {
   applyServerGameAction,
   GameActionError,
 } from "@/lib/rebirth-game/server-authority";
+import { classifyGameError } from "@/lib/rebirth-game/errors";
 import {
   clientIpFromRequest,
   consumeRateLimit,
@@ -134,10 +135,15 @@ export async function POST(request: Request) {
         { status: error.status }
       );
     }
-    console.error("[rebirth-game/action]", error);
+    const classified = classifyGameError(error);
+    console.error("[rebirth-game/action]", classified.code, error);
     return jsonWithGameHeaders(
       request,
-      { error: "遊戲動作失敗", code: "SERVER_ERROR" },
+      {
+        error: classified.message,
+        code: classified.code,
+        detail: classified.detail,
+      },
       { status: 500 }
     );
   }

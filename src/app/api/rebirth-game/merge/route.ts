@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { rebirthGameLoginPath } from "@/lib/rebirth-game";
+import { classifyGameError } from "@/lib/rebirth-game/errors";
 import {
   GameActionError,
   mergeGuestSaveToServer,
@@ -113,10 +114,17 @@ export async function POST(request: Request) {
         { status: error.status }
       );
     }
-    console.error("[rebirth-game/merge]", error);
+    const classified = classifyGameError(error);
+    console.error("[rebirth-game/merge]", classified.code, error);
     return jsonWithGameHeaders(
       request,
-      { error: "合併存檔失敗", code: "SERVER_ERROR" },
+      {
+        error: classified.message.startsWith("遊戲動作失敗")
+          ? `合併存檔失敗：${classified.detail || classified.message}`
+          : classified.message,
+        code: classified.code,
+        detail: classified.detail,
+      },
       { status: 500 }
     );
   }

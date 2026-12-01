@@ -28,9 +28,12 @@ const BOARDS = [
 export function LeaderboardPanel({
   userId,
   authenticated,
+  embedded,
 }: {
   userId: string | null;
   authenticated: boolean;
+  /** 包在外層 Tabs 時去掉雙重邊框 */
+  embedded?: boolean;
 }) {
   const [track, setTrack] = useState<(typeof BOARDS)[number]["id"]>("total");
   const [rows, setRows] = useState<BoardRow[]>([]);
@@ -73,10 +76,18 @@ export function LeaderboardPanel({
   const myRow = userId ? rows.find((r) => r.user_id === userId) : null;
 
   return (
-    <section className="rebirth-panel rounded-2xl border border-white/10 bg-[#0b1224]/85 p-3 sm:rounded-3xl sm:p-4 md:p-5">
-      <div className="mb-3">
-        <h2 className="font-display text-xl text-white">排行榜</h2>
-        <p className="mt-1 text-sm text-white/55">
+    <section
+      className={
+        embedded
+          ? "min-w-0"
+          : "rebirth-panel rounded-2xl border border-white/10 bg-[#0b1224]/85 p-3 sm:rounded-3xl sm:p-4 md:p-5"
+      }
+    >
+      <div className={embedded ? "mb-2" : "mb-3"}>
+        {!embedded ? (
+          <h2 className="font-display text-xl text-white">排行榜</h2>
+        ) : null}
+        <p className="text-sm text-white/55">
           3 分榜 + 1 總榜。登入並同步存檔後才會出現在榜上。
         </p>
       </div>
