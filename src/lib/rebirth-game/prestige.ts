@@ -50,13 +50,14 @@ export function prestigeCooldownRemainingMs(
 
 export function canPrestige(input: {
   state: RebirthGameState;
+  talents?: TalentLevels;
   now?: number;
   minAssets?: number;
 }): { ok: boolean; reason?: string; points: number } {
   const now = input.now ?? Date.now();
   const assets = totalAssets(input.state);
   const minAssets = sanitizeNumber(input.minAssets, PRESTIGE_ASSET_DIVISOR);
-  const points = computePrestigePoints(assets);
+  const points = computePrestigePoints(assets, input.talents);
   if (assets < minAssets) {
     return {
       ok: false,
@@ -96,12 +97,16 @@ export function applyPrestige(input: {
   gainedPoints: number;
 } {
   const now = input.now ?? new Date();
-  const check = canPrestige({ state: input.state, now: now.getTime() });
+  const talents = normalizeTalentLevels(input.talents);
+  const check = canPrestige({
+    state: input.state,
+    talents,
+    now: now.getTime(),
+  });
   if (!check.ok) {
     throw new Error(check.reason || "無法轉生");
   }
 
-  const talents = normalizeTalentLevels(input.talents);
   if (input.spendTalentOn) {
     talents[input.spendTalentOn] += 1;
   }

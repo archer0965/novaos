@@ -17,7 +17,7 @@
 
 ## 2. Supabase
 
-1. ☐ 依序套用 migration：`041_rebirth_game_profiles.sql` → `042_rebirth_game_server_authority.sql` → `043_rebirth_game_harden_grants.sql`
+1. ☐ 套用 DB：在 SQL Editor 執行 `supabase/APPLY_REBIRTH_GAME.sql`（或依序 041→042→043）
 2. ☐ Authentication → Providers：啟用 **Email** 與 **Google**
 3. ☐ Redirect URLs 含：
    - `https://paycheck.com.de/auth/callback`

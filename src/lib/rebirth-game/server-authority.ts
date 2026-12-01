@@ -331,7 +331,11 @@ export async function applyServerGameAction(input: {
       break;
     }
     case "prestige": {
-      const gate = canPrestige({ state, now: now.getTime() });
+      const gate = canPrestige({
+        state,
+        talents,
+        now: now.getTime(),
+      });
       if (!gate.ok) {
         throw new GameActionError(gate.reason || "無法轉生", "PRESTIGE_DENIED");
       }

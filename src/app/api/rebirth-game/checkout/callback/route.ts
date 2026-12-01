@@ -75,7 +75,11 @@ export async function POST(request: Request) {
       return new NextResponse("1|OK", { status: 200 });
     }
 
-    if (!userId || !order) {
+    const userIdOk =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        userId
+      );
+    if (!userId || !userIdOk || !order) {
       console.error(
         "[rebirth-game/ecpay/callback] missing user or order meta",
         userId,
@@ -150,6 +154,33 @@ export async function POST(request: Request) {
         meta: { tradeNo, sku: order.sku, granted: fulfilled.granted },
       });
     } catch (fulfillError) {
+      const message =
+        fulfillError instanceof Error
+          ? fulfillError.message
+          : "fulfill_failed";
+      // 每日限購已發過貨：保留冪等鎖定並 ack，避免綠界重送／第二筆訂單無限重試灌貨
+      if (
+        order.sku === "daily_pack" &&
+        /限購|已購買/.test(message)
+      ) {
+        console.warn(
+          "[rebirth-game/ecpay/callback] daily_pack already granted; ack without release",
+          tradeNo
+        );
+        await reportTelemetry({
+          source: "api/rebirth-game/checkout/callback",
+          kind: "payment_failure",
+          severity: "warn",
+          message: `daily_pack_already_granted ${message}`,
+          product: "hub",
+          userId,
+          meta: { tradeNo, sku: order.sku },
+        });
+        return new NextResponse("1|OK", {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
       if (claimed && tradeNo) {
         await releaseRebirthGameTradeClaim(tradeNo).catch(() => {});
       }
@@ -158,10 +189,7 @@ export async function POST(request: Request) {
         source: "api/rebirth-game/checkout/callback",
         kind: "payment_failure",
         severity: "error",
-        message:
-          fulfillError instanceof Error
-            ? fulfillError.message
-            : "fulfill_failed",
+        message,
         product: "hub",
         userId,
         meta: { tradeNo, sku: order.sku },

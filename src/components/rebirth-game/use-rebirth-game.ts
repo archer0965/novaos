@@ -402,7 +402,10 @@ export function useRebirthGame(input: {
 
   const prestigePreview = useMemo(() => {
     if (!save) return null;
-    const check = canPrestige({ state: save.state });
+    const check = canPrestige({
+      state: save.state,
+      talents: save.talents,
+    });
     const withTalent = computePrestigePoints(
       totalAssets(save.state),
       save.talents
