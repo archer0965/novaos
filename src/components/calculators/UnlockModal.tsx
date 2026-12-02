@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Loader2, Lock, X } from "lucide-react";
 import { CALCBOOM_UNLOCK_PRICE } from "@/lib/calcboom/constants";
@@ -26,10 +28,35 @@ export function UnlockModal({
   onLogin: () => void;
   onPay: () => void;
 }) {
-  if (!open) return null;
+  const [mounted, setMounted] = useState(false);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center">
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  if (!open || !mounted) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="calcboom-unlock-title"
+    >
       <button
         type="button"
         className="absolute inset-0 cursor-default"
@@ -51,7 +78,12 @@ export function UnlockModal({
             <Lock className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-lg font-bold text-white">完整解鎖避坑分析</p>
+            <p
+              id="calcboom-unlock-title"
+              className="text-lg font-bold text-white"
+            >
+              完整解鎖避坑分析
+            </p>
             <p className="text-sm text-slate-400">
               NovaOS 統一登入／綠界付款（計算狀態會自動帶回）
             </p>
@@ -118,11 +150,12 @@ export function UnlockModal({
           </Link>
           。
           <br />
-          <Link href={loginHref} className="underline-offset-2 hover:underline">
+          <a href={loginHref} className="underline-offset-2 hover:underline">
             登入頁（保留計算）
-          </Link>
+          </a>
         </p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

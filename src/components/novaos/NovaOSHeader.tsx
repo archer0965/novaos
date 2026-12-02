@@ -86,12 +86,13 @@ export function NovaOSHeader({
       ? "calcboom"
       : activeApp;
 
+  // 登入回跳：優先保留目前 calcboom query；過長時退回純路徑（狀態已在 sessionStorage）
   const returnPath = (() => {
+    if (!pathname.startsWith(CALCBOOM_BASE_PATH)) return CALCBOOM_BASE_PATH;
     const qs = searchParams?.toString() || "";
-    if (pathname.startsWith(CALCBOOM_BASE_PATH)) {
-      return qs ? `${pathname}?${qs}` : pathname;
-    }
-    return CALCBOOM_BASE_PATH;
+    if (!qs) return pathname || CALCBOOM_BASE_PATH;
+    const full = `${pathname}?${qs}`;
+    return full.length > 180 ? CALCBOOM_BASE_PATH : full;
   })();
   const loginHref = `/login?next=${encodeURIComponent(
     resolveAuthNext(returnPath, CALCBOOM_BASE_PATH)
@@ -100,7 +101,7 @@ export function NovaOSHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b border-white/10 bg-[#070b16]/85 backdrop-blur-xl",
+        "sticky top-0 z-50 border-b border-white/10 bg-[#070b16]/92 backdrop-blur-xl",
         className
       )}
     >
@@ -141,21 +142,21 @@ export function NovaOSHeader({
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="relative z-50 flex items-center gap-2">
           {showAuthLinks ? (
             <>
-              <Link
+              <a
                 href={loginHref}
-                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/5"
+                className="inline-flex min-h-10 min-w-[3.25rem] items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-white/10"
               >
                 登入
-              </Link>
-              <Link
-                href={CALCBOOM_BASE_PATH}
-                className="rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-300"
+              </a>
+              <a
+                href="#workbench"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-400 px-3.5 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-300"
               >
                 開始算
-              </Link>
+              </a>
             </>
           ) : null}
         </div>

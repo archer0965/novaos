@@ -69,20 +69,18 @@ export default function CalcBoomPage() {
     <div className="marketing-site min-h-screen bg-[#05070f] text-slate-50">
       <Suspense
         fallback={
-          <header className="sticky top-0 z-40 h-14 border-b border-white/10 bg-[#070b16]/85" />
+          <header className="sticky top-0 z-50 h-14 border-b border-white/10 bg-[#070b16]/92" />
         }
       >
         <NovaOSHeader activeApp="calcboom" variant="calcboom" showAuthLinks />
       </Suspense>
-      <main>
+      <main id="main-content" className="relative z-0">
         <Suspense fallback={<CalcBoomFallback />}>
           <CalcBoomApp />
         </Suspense>
       </main>
       <CalcBoomLegalFooter />
-      <div className="border-t border-white/10 bg-[#05070f]">
-        <SiteFooter />
-      </div>
+      <SiteFooter variant="dark" />
     </div>
   );
 }

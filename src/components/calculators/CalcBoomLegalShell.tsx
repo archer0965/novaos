@@ -71,9 +71,7 @@ export function CalcBoomLegalShell({
       </main>
 
       <CalcBoomLegalFooter />
-      <div className="border-t border-white/10 bg-[#05070f]">
-        <SiteFooter />
-      </div>
+      <SiteFooter variant="dark" />
     </div>
   );
 }
