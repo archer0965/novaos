@@ -34,6 +34,7 @@ export function shouldOfferInstallOnPath(pathname: string): boolean {
   if (pathname.startsWith("/shop/")) return false;
   if (pathname.startsWith("/p/")) return false;
   if (pathname.startsWith("/pay/")) return false;
+  if (pathname.startsWith("/calcboom")) return false;
   // Product pages: /{username}/{productId}
   const parts = pathname.split("/").filter(Boolean);
   if (

@@ -8,7 +8,6 @@ import {
   useTransition,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { toPng } from "html-to-image";
 import {
   Calculator,
   Check,
@@ -376,6 +375,7 @@ export function CalcBoomApp() {
     if (!cardRef.current) return;
     setDownloading(true);
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
         pixelRatio: 2,
@@ -396,24 +396,27 @@ export function CalcBoomApp() {
   }
 
   return (
-    <div className="calcboom-shell calcboom-atmosphere relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 hero-grid-fade opacity-40" />
+    <div className="calcboom-shell calcboom-atmosphere relative overflow-x-hidden">
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] hero-grid-fade opacity-35 sm:h-[36rem]"
+        aria-hidden
+      />
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-7 sm:pt-9">
+      <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-5 sm:pb-16 sm:pt-9">
         {/* Hero */}
-        <section className="calcboom-fade-up grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-end">
+        <section className="calcboom-fade-up grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:gap-8">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-cyan-200">
               <Sparkles className="h-3.5 w-3.5" />
               NOVAOS · CALCBOOM
             </p>
-            <h1 className="mt-4 font-display text-[2.55rem] font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-[3.35rem]">
+            <h1 className="mt-3 font-display text-[2.15rem] font-black leading-[1.08] tracking-tight text-white sm:mt-4 sm:text-5xl lg:text-[3.35rem]">
               {CALCBOOM_PRODUCT.name}
             </h1>
-            <p className="mt-3 max-w-xl text-lg font-semibold leading-snug text-cyan-50/95 sm:text-xl">
+            <p className="mt-2 max-w-xl text-base font-semibold leading-snug text-cyan-50/95 sm:mt-3 sm:text-xl">
               一鍵算帳・避坑紅綠燈・生出脆分享卡
             </p>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-400 sm:text-[15px]">
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-400 sm:mt-3 sm:text-[15px]">
               把代購、副業、訂閱的真實數字算清楚，立刻長出 Threads 4:5
               圖卡——不是又一個陽春計算機。
             </p>
@@ -448,7 +451,7 @@ export function CalcBoomApp() {
             </div>
           </div>
 
-          <div className="calcboom-fade-up-delay calcboom-panel relative overflow-hidden rounded-[1.6rem] p-5">
+          <div className="calcboom-fade-up-delay calcboom-panel relative hidden overflow-hidden rounded-[1.6rem] p-5 sm:block">
             <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-cyan-400/15 blur-3xl" />
             <div className="relative flex items-start justify-between gap-3">
               <div>
@@ -456,7 +459,7 @@ export function CalcBoomApp() {
                   LIVE PREVIEW
                 </p>
                 <p className="mt-1 text-sm text-slate-300">
-                  調整左側參數，右側圖卡即時變臉
+                  調整參數，結果與圖卡即時變臉
                 </p>
               </div>
               <div
@@ -485,30 +488,33 @@ export function CalcBoomApp() {
         <div
           ref={workbenchRef}
           id="workbench"
-          className="calcboom-fade-up-delay-2 mt-8 scroll-mt-20"
+          className="calcboom-fade-up-delay-2 mt-6 scroll-mt-24 sm:mt-8"
         >
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex rounded-2xl border border-white/10 bg-black/35 p-1">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setKind(tab.id)}
-                  className={cn(
-                    "flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
-                    kind === tab.id
-                      ? "bg-cyan-400 text-slate-950 shadow"
-                      : "text-slate-400 hover:text-white"
-                  )}
-                >
-                  <span className="sm:hidden">{tab.short}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              ))}
+          <div className="sticky top-14 z-30 -mx-4 mb-4 border-b border-white/10 bg-[#05070f]/92 px-4 py-2.5 backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <div className="flex rounded-2xl border border-white/10 bg-black/45 p-1 sm:bg-black/35">
+                {TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setKind(tab.id)}
+                    className={cn(
+                      "flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                      kind === tab.id
+                        ? "bg-cyan-400 text-slate-950 shadow"
+                        : "text-slate-400 hover:text-white"
+                    )}
+                  >
+                    <span className="sm:hidden">{tab.short}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="hidden text-xs text-slate-500 sm:block">
+                免費評級＋1 避坑　｜　NT${CALCBOOM_UNLOCK_PRICE}{" "}
+                解鎖敏感度與完整建議
+              </p>
             </div>
-            <p className="text-xs text-slate-500">
-              免費評級＋1 避坑　｜　NT${CALCBOOM_UNLOCK_PRICE} 解鎖敏感度與完整建議
-            </p>
           </div>
 
           <div className="grid items-start gap-5 lg:grid-cols-[1.05fr_0.95fr]">
@@ -890,6 +896,36 @@ export function CalcBoomApp() {
             <CalcBoomDisclaimer compact className="opacity-80" />
           </div>
         </section>
+      </div>
+
+      {/* Mobile sticky actions */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#070b16]/95 px-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl sm:hidden">
+        <div className="mx-auto flex max-w-6xl gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 flex-1 border-white/15 bg-white/5 text-slate-100 hover:bg-white/10"
+            disabled={downloading}
+            onClick={downloadCard}
+          >
+            {downloading ? (
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-1.5 h-4 w-4" />
+            )}
+            下載圖卡
+          </Button>
+          <Button
+            type="button"
+            className="h-11 flex-[1.35] bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+            onClick={() => {
+              saveDraftToSession(draft);
+              setUnlockOpen(true);
+            }}
+          >
+            {unlocked ? "已解鎖" : `NT$${CALCBOOM_UNLOCK_PRICE} 解鎖`}
+          </Button>
+        </div>
       </div>
 
       <UnlockModal

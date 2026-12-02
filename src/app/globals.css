@@ -280,22 +280,30 @@
   }
 }
 
+/* 不用 animation-fill-mode: both — iOS Safari 偶發卡在 from(opacity:0)，整頁變「空白＋灰 footer」 */
+.calcboom-fade-up,
+.calcboom-fade-up-delay,
+.calcboom-fade-up-delay-2 {
+  opacity: 1;
+  transform: none;
+}
+
 .calcboom-fade-up {
-  animation: calcboom-fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: calcboom-fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .calcboom-fade-up-delay {
-  animation: calcboom-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  animation: calcboom-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
 }
 
 .calcboom-fade-up-delay-2 {
-  animation: calcboom-fade-up 700ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+  animation: calcboom-fade-up 700ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
 }
 
 @keyframes calcboom-fade-up {
   from {
-    opacity: 0;
-    transform: translateY(14px);
+    opacity: 0.92;
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
