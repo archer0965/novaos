@@ -69,27 +69,6 @@ const nextConfig = {
         ],
       },
       {
-        source: "/rebirth-game",
-        headers: [
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          {
-            key: "Content-Security-Policy",
-            value:
-              "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw",
-          },
-          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-        ],
-      },
-      {
-        source: "/api/rebirth-game/:path*",
-        headers: [
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-          { key: "Cache-Control", value: "no-store" },
-        ],
-      },
-      {
         source: "/_next/static/(.*)",
         headers: [
           {

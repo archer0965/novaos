@@ -11,8 +11,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "audit:sites": "node scripts/audit-sites.js",
-    "verify:rebirth-game": "node scripts/verify-rebirth-game.mjs",
-    "generate:game-images": "node scripts/generate-game-images.mjs",
     "playwright:install": "playwright install chromium",
     "ecosystem:sync": "node scripts/ecosystem-sync.mjs",
     "ecosystem:publish-github": "bash scripts/publish-github-repos.sh"

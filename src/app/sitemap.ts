@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/disclaimer",
     "/contact",
     "/track",
-    "/rebirth-game",
     "/calcboom",
     "/calcboom/terms",
     "/calcboom/privacy",

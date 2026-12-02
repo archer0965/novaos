@@ -13,7 +13,6 @@ import { getSiteUrl } from "@/lib/site";
 export type NovaPaymentAppCode =
   | "calcboom"
   | "novashield"
-  | "rebirth_game"
   | "novaos"
   | "dimension";
 

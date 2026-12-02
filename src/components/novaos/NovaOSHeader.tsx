@@ -19,8 +19,7 @@ export type NovaOSActiveApp =
   | "pass"
   | "subkeeper"
   | "dimension"
-  | "novashield"
-  | "rebirth_game";
+  | "novashield";
 
 const APP_SWITCHER: {
   id: NovaOSActiveApp;
