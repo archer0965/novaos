@@ -33,6 +33,7 @@ export const RESERVED_SHOP_SLUGS = new Set([
   "opengraph-image.jpg",
   "twitter-image.jpg",
   "og-image.jpg",
+  "og-calcboom.jpg",
   "og.jpg",
   "sw.js",
   "manifest.json",

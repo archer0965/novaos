@@ -26,6 +26,9 @@
 | 訂閱管家 | 無付費 | — | — | — |
 | 拓脈預約訂閱 | 拓脈 `/api/checkout` 等 | **拓脈本站** | `https://taiwanbiz.vercel.app/api/webhooks/ecpay` | welcome／stores 結果頁 |
 | 拓脈訂金／賣場 | booking deposit／shop checkout | **拓脈本站** | 同上 | storefront `?deposit=1`／`?paid=1` |
+| CalcBoom 算爆它 | `/calcboom` → `/api/calcboom/checkout` 或 `/api/ecpay/create` | **主站** | `https://paycheck.com.de/api/calcboom/checkout/callback` | `/calcboom?paid=1` |
+
+CustomField2 編碼：`calcboom:full_unlock`；金額固定 NT$49（伺服器端）；冪等沿用 `ecpay_processed_trades`。
 
 ## 環境變數（已同步）
 

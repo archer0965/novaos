@@ -33,6 +33,8 @@ export const config = {
     "/admin/:path*",
     "/novashield/admin",
     "/novashield/admin/:path*",
+    "/calcboom",
+    "/calcboom/:path*",
     "/subkeeper",
     "/login",
     "/signup",

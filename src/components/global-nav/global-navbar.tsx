@@ -27,7 +27,7 @@ export type GlobalNavbarProps = {
 };
 
 const QUICK_DESKTOP: {
-  id: NovaModuleId | "home" | "hub" | "subkeeper";
+  id: NovaModuleId | "home" | "hub" | "subkeeper" | "calcboom";
   href: string;
   label: string;
 }[] = [
@@ -47,6 +47,11 @@ const QUICK_DESKTOP: {
     id: "pass",
     href: NOVA_MODULES.pass.href,
     label: NOVA_MODULES.pass.name,
+  },
+  {
+    id: "calcboom",
+    href: "/calcboom",
+    label: "算爆它",
   },
   {
     id: "subkeeper",
@@ -116,18 +121,22 @@ export function GlobalNavbar({
                       ? pathname === "/"
                       : item.id === "hub"
                         ? pathname === "/dashboard"
-                        : item.id === "subkeeper"
-                          ? false
-                          : mode === item.id;
+                        : item.id === "calcboom"
+                          ? pathname.startsWith("/calcboom")
+                          : item.id === "subkeeper"
+                            ? false
+                            : mode === item.id;
                   const free =
                     item.id === "home" ||
                     item.id === "hub" ||
                     item.id === "subkeeper" ||
+                    item.id === "calcboom" ||
                     isFreeModule(item.id as NovaModuleId);
                   const locked =
                     item.id !== "home" &&
                     item.id !== "hub" &&
                     item.id !== "subkeeper" &&
+                    item.id !== "calcboom" &&
                     !free &&
                     !unlocked.has(item.id as NovaModuleId);
                   const external = item.id === "subkeeper";
@@ -150,17 +159,20 @@ export function GlobalNavbar({
                           ? "回到公開首頁"
                           : item.id === "hub"
                             ? "對帳與營運總控台"
-                            : item.id === "subkeeper"
-                              ? "開啟訂閱管家（獨立站）"
-                              : isFreeModule(item.id as NovaModuleId)
-                                ? "帳號中心・免費"
-                                : locked
-                                  ? "尚未啟用 — 免費試用"
-                                  : undefined
+                            : item.id === "calcboom"
+                              ? "CalcBoom 算爆它"
+                              : item.id === "subkeeper"
+                                ? "開啟訂閱管家（獨立站）"
+                                : isFreeModule(item.id as NovaModuleId)
+                                  ? "帳號中心・免費"
+                                  : locked
+                                    ? "尚未啟用 — 免費試用"
+                                    : undefined
                       }
                     >
                       {item.label}
                       {item.id === "subkeeper" ||
+                      item.id === "calcboom" ||
                       isFreeModule(item.id as NovaModuleId) ? (
                         <span className="text-[9px] opacity-80">免費</span>
                       ) : locked ? (

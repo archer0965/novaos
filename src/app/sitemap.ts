@@ -14,6 +14,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/disclaimer",
     "/contact",
     "/track",
+    "/calcboom",
+    "/calcboom/terms",
+    "/calcboom/privacy",
   ];
 
   return paths.map((path) => ({
