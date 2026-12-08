@@ -13,6 +13,7 @@
 | 訂閱管家 | https://temporary-speedy-reef-cy4xhhu.vercel.app | 獨立站（repo 待綁） |
 | Nova商譽寶 | https://paycheck.com.de/novashield | 主站內建模組（`/novashield`） |
 | CalcBoom 算爆它 | https://paycheck.com.de/calcboom | 主站內建模組（`/calcboom`；金流走 `@/lib/payment` + `/api/ecpay`；條款 `/calcboom/terms`、隱私 `/calcboom/privacy`） |
+| 拓房帶看通 | https://tuofang-tour.vercel.app | 獨立站（`tuofang-tour`；登入／註冊導主站；訂閱綠界） |
 
 ## 一次改多站 vs 只改一站
 

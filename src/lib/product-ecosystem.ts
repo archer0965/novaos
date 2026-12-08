@@ -8,7 +8,8 @@ export type ProductCard = {
     | "novashield"
     | "dimension"
     | "subkeeper"
-    | "calcboom";
+    | "calcboom"
+    | "tuofang";
   name: string;
   nameEn: string;
   tagline: string;
@@ -136,6 +137,25 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
     external: false,
     badge: "主站模組",
     accent: "amber",
+  },
+  {
+    id: "tuofang",
+    name: "拓房帶看通",
+    nameEn: "Tuofang Tour",
+    tagline: "房仲現場帶看比對 × 議價稅費試算，專屬客戶連結隨帶隨走",
+    audience: "房仲業務、加盟店長、門店團隊",
+    highlights: [
+      "多物件橫向比對與 Google Maps 多點導航",
+      "買／賣雙視角議價、新青安與房地合一稅試算",
+      "門店 VI、邀請碼、共同管理員權限分級與公版庫",
+      "3 天試用；個人版／團隊門店版走綠界定期定額",
+    ],
+    advantage: "把現場帶看與心理建設做成可分享的行動工具，帳號接回拓新雲端",
+    ctaLabel: "打開拓房帶看通",
+    href: "https://tuofang-tour.vercel.app",
+    external: true,
+    badge: "獨立站",
+    accent: "emerald",
   },
 ];
 

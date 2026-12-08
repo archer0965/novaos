@@ -63,6 +63,17 @@
       "role": "product",
       "notes": "GitHub archer0965/novadimension 已串 Vercel novadimension；登入／註冊導主站。",
       "localFallback": "../repos/novadimension"
+    },
+    {
+      "id": "tuofang",
+      "name": "拓房帶看通",
+      "nameEn": "Tuofang Tour",
+      "url": "https://tuofang-tour.vercel.app",
+      "vercelProject": "tuofang-tour",
+      "repo": "https://github.com/archer0965/tuofang-tour",
+      "role": "product",
+      "notes": "房仲帶看比對與議價試算；帳號／登入導主站 paycheck.com.de；訂閱走綠界 ECPay（與 hub 共用金流慣例）。",
+      "localFallback": "../repos/tmp-5368655985ed2fc6"
     }
   ]
 }
