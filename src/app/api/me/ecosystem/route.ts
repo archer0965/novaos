@@ -110,13 +110,18 @@ export async function GET() {
         },
       };
     }
-    // dimension — credit-based; hub records catalog only
+    const fallback = p as {
+      id: string;
+      name: string;
+      href: string;
+      role: string;
+    };
     return {
-      ...p,
+      ...fallback,
       entitlement: {
         status: "external",
-        plan: "credit",
-        label: "獨立 Credit／訂閱（登入贈 1 次）",
+        plan: "external",
+        label: "請至產品站查看",
         expiresAt: null,
         trialEndsAt: null,
       },
