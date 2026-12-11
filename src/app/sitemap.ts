@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/calcboom",
     "/calcboom/terms",
     "/calcboom/privacy",
+    "/free/threads-template",
   ];
 
   return paths.map((path) => ({

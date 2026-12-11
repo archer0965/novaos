@@ -92,6 +92,23 @@ const nextConfig = {
         ],
       },
       {
+        source: "/threads-seller-template.md",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "text/markdown; charset=utf-8",
+          },
+          {
+            key: "Content-Disposition",
+            value: 'attachment; filename="threads-seller-template.md"',
+          },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
         source: "/manifest.json",
         headers: [
           {
