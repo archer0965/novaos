@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CopyButton } from "@/components/copy-button";
 import { EcosystemEntitlements } from "@/components/dashboard/ecosystem-entitlements";
+import { DimensionCheckout } from "@/components/dashboard/dimension-checkout";
 import { PlanUpgrade } from "@/components/dashboard/plan-upgrade";
 import { SettingsForm } from "@/components/dashboard/settings-form";
 import { SubscriptionCard } from "@/components/dashboard/subscription-card";
@@ -17,6 +18,7 @@ import {
   PAYMENT_GATEWAY_STATUS,
 } from "@/lib/novaos";
 import { NOVAOS_ECOSYSTEM_PRODUCTS } from "@/lib/novaos-trust";
+import { isDimensionPaidPlanId } from "@/lib/dimension-billing";
 import { TIER_META } from "@/lib/pricing-tiers";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
@@ -267,6 +269,12 @@ export default async function PassPage({
           initialProduct={params.product || null}
         />
       </section>
+
+      {params.product === "novadimension" ||
+      params.product === "dimension" ||
+      isDimensionPaidPlanId(params.plan) ? (
+        <DimensionCheckout initialPlan={params.plan || null} />
+      ) : null}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
