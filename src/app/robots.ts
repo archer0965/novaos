@@ -16,6 +16,8 @@ export default function robots(): MetadataRoute.Robots {
           "/refund",
           "/disclaimer",
           "/contact",
+          "/free/threads-template",
+          "/threads-seller-template.md",
         ],
         disallow: ["/dashboard", "/api/", "/auth/"],
       },
