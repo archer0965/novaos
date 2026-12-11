@@ -8,7 +8,7 @@ const PROGRAMS = [
     eyebrow: "PARTNER STORE",
     title: "特約店家",
     blurb:
-      "適用 NovaStore 與拓脈預約（規則連動）。審核通過後：14 天試用，續約月繳 9 折／半年 82 折／年 75 折。不含訂閱管家（永久免費）與拓維空間。",
+      "適用 NovaStore 與拓脈預約（規則連動）。審核通過後：14 天試用，續約月繳 9 折／半年 82 折／年 75 折。不含訂閱管家（永久免費）。",
     cta: "LINE 申請特約店家",
   },
 ] as const;

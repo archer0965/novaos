@@ -40,12 +40,6 @@ const APP_SWITCHER: {
     label: "訂閱管家",
     external: true,
   },
-  {
-    id: "dimension",
-    href: "https://novadimension.vercel.app",
-    label: "拓維空間",
-    external: true,
-  },
   { id: "calcboom", href: CALCBOOM_BASE_PATH, label: "算爆它" },
   { id: "novashield", href: "/novashield", label: "商譽寶" },
 ];

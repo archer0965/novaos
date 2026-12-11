@@ -29,7 +29,7 @@ const Toaster = dynamic(
 /** Must match public/og-image.jpg hero copy exactly (LINE/FB preview title). */
 const siteTitle = "拓新雲端 NovaOS｜智慧雲端工具矩陣";
 const siteDescription =
-  "專為新創與社群商家打造的智慧雲端工具矩陣。整合 NovaStore 賣場對帳、拓脈預約、Nova商譽寶、訂閱管家與拓維空間。";
+  "專為新創與社群商家打造的智慧雲端工具矩陣。整合 NovaStore 賣場對帳、拓脈預約、Nova商譽寶與訂閱管家。";
 const twitterDescription =
   "專為新創與社群商家打造的智慧雲端工具矩陣｜拓新雲端 NovaOS";
 /** Bump when OG title/image change so crawlers treat it as a new asset. */
@@ -51,13 +51,10 @@ export const metadata: Metadata = {
     "NovaStore",
     "Nova商譽寶",
     "NovaShield",
-    "拓維空間",
-    "NovaDimension",
     "美業預約",
     "自動對帳",
     "代購",
     "團購",
-    "AI 軟裝",
   ],
   authors: [{ name: "拓新雲端 NovaOS" }],
   creator: "拓新雲端 NovaOS",

@@ -69,11 +69,6 @@ function productMetric(
         value: `${kpis.novashield?.totalShops ?? 0} 店`,
         hint: `有效 PRO ${kpis.novashield?.activeProShops ?? 0} · 本月 ${formatTwd(kpis.novashield?.revenueThisMonth ?? 0)}`,
       };
-    case "dimension":
-      return {
-        value: "Credit",
-        hint: "付費與生成請至拓維管理／主站 Pass",
-      };
     default:
       return { value: "—", hint: "" };
   }
@@ -118,7 +113,7 @@ export function MasterDashboardClient() {
     <div className="space-y-8">
       <SectionTitle
         title="總覽"
-        subtitle="六站指揮台：先看全域，再點進單一產品監看"
+        subtitle="產品指揮台：先看全域，再點進單一產品監看"
       />
 
       {error ? (

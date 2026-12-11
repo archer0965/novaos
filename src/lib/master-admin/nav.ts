@@ -79,17 +79,6 @@ export const ADMIN_PRODUCTS: AdminProductMeta[] = [
     blurb: "個人訂閱追蹤與提醒",
     accent: "emerald",
   },
-  {
-    id: "dimension",
-    label: "拓維空間",
-    short: "拓維",
-    href: "/admin/dimension",
-    publicUrl: "https://novadimension.vercel.app",
-    opsUrl: "https://novadimension.vercel.app/admin",
-    opsLabel: "拓維管理",
-    blurb: "Credit、生成與付費方案",
-    accent: "rose",
-  },
 ];
 
 export const ADMIN_NAV_OVERVIEW: AdminNavItem = {

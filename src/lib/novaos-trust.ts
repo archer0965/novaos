@@ -46,12 +46,6 @@ export const NOVAOS_ECOSYSTEM_PRODUCTS = [
     role: "門市好評引導與客訴防護",
   },
   {
-    id: "dimension",
-    name: "拓維空間",
-    href: "https://novadimension.vercel.app",
-    role: "AI 空間擬真預覽",
-  },
-  {
     id: "subkeeper",
     name: "訂閱管家",
     href: "https://temporary-speedy-reef-cy4xhhu.vercel.app",

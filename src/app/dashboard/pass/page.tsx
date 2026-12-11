@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CopyButton } from "@/components/copy-button";
-import { DimensionCheckout } from "@/components/dashboard/dimension-checkout";
 import { EcosystemEntitlements } from "@/components/dashboard/ecosystem-entitlements";
 import { PlanUpgrade } from "@/components/dashboard/plan-upgrade";
 import { SettingsForm } from "@/components/dashboard/settings-form";
@@ -146,12 +145,18 @@ export default async function PassPage({
         },
       };
     }
+    const fallback = p as {
+      id: string;
+      name: string;
+      href: string;
+      role: string;
+    };
     return {
-      ...p,
+      ...fallback,
       entitlement: {
         status: "external",
-        plan: "credit",
-        label: "獨立 Credit（登入贈 1 次）",
+        plan: "external",
+        label: "請至產品站查看",
         expiresAt: null,
         trialEndsAt: null,
       },
@@ -262,8 +267,6 @@ export default async function PassPage({
           initialProduct={params.product || null}
         />
       </section>
-
-      <DimensionCheckout initialPlan={params.plan || null} />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
