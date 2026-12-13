@@ -74,6 +74,28 @@
       "role": "product",
       "notes": "房仲帶看比對與議價試算；帳號／登入導主站 paycheck.com.de；訂閱走綠界 ECPay（與 hub 共用金流慣例）。",
       "localFallback": "../repos/tmp-5368655985ed2fc6"
+    },
+    {
+      "id": "novashift",
+      "name": "拓班 NovaShift",
+      "nameEn": "NovaShift",
+      "url": "https://nova-shift-ten.vercel.app",
+      "vercelProject": "nova-shift",
+      "repo": "https://github.com/archer0965/nova-shift",
+      "role": "product",
+      "notes": "小店排班；總管抓 /api/admin/stats（Bearer NOVAOS_API_KEY）；訂閱／LINE／帳號與 hub 共用。",
+      "localFallback": "../repos/nova-shift"
+    },
+    {
+      "id": "xuewubao",
+      "name": "學務寶",
+      "nameEn": "XueWuBao",
+      "url": "https://xuewubao.vercel.app",
+      "vercelProject": "xuewubao",
+      "repo": "https://github.com/archer0965/xuewubao",
+      "role": "product",
+      "notes": "補習班班務；總管抓 /api/admin/stats（Bearer NOVAOS_API_KEY）；訂閱／LINE／帳號與 hub 共用。",
+      "localFallback": "../repos/xuewubao"
     }
   ]
 }

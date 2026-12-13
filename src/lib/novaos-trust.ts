@@ -51,4 +51,16 @@ export const NOVAOS_ECOSYSTEM_PRODUCTS = [
     href: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
     role: "個人訂閱開銷（永久免費）",
   },
+  {
+    id: "novashift",
+    name: "拓班 NovaShift",
+    href: "https://nova-shift-ten.vercel.app",
+    role: "小店排班管理（NovaOS 旗下）",
+  },
+  {
+    id: "xuewubao",
+    name: "學務寶",
+    href: "https://xuewubao.vercel.app",
+    role: "補習班班務管理（NovaOS 旗下）",
+  },
 ] as const;

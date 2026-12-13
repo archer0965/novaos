@@ -9,7 +9,9 @@ export type ProductCard = {
     | "dimension"
     | "subkeeper"
     | "calcboom"
-    | "tuofang";
+    | "tuofang"
+    | "novashift"
+    | "xuewubao";
   name: string;
   nameEn: string;
   tagline: string;
@@ -137,6 +139,44 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
     external: true,
     badge: "獨立站",
     accent: "emerald",
+  },
+  {
+    id: "novashift",
+    name: "拓班 NovaShift",
+    nameEn: "NovaShift",
+    tagline: "小店技能矩陣自動排班：換班、打卡、勞基法檢核一次搞定",
+    audience: "餐飲、美業、零售等小店店長與排班負責人",
+    highlights: [
+      "免費版／基本版 NT$99／完整版 NT$199（月繳）",
+      "技能矩陣、時段需求與自動排班演算法",
+      "換班審核、打卡與薪資 CSV 匯出",
+      "帳號、綠界與 LINE 接回拓新雲端 NovaOS",
+    ],
+    advantage: "把紙本／群組排班收成可擴展的排班系統，並納入 NovaOS 產品矩陣",
+    ctaLabel: "打開拓班 NovaShift",
+    href: "https://nova-shift-ten.vercel.app",
+    external: true,
+    badge: "NovaOS 旗下",
+    accent: "rose",
+  },
+  {
+    id: "xuewubao",
+    name: "學務寶",
+    nameEn: "XueWuBao",
+    tagline: "補習班班務管理：學生、點名、繳費催繳與補課一次掌握",
+    audience: "補習班、才藝班主任與教務行政",
+    highlights: [
+      "免費版／基本版 NT$199／完整版 NT$399（月繳）",
+      "班級排課衝突檢查與點名扣堂",
+      "繳費提醒、逾期催繳與補課追蹤",
+      "帳號、綠界與 LINE 接回拓新雲端 NovaOS",
+    ],
+    advantage: "把班務雜事收進同一套工具，訂閱與金流統一走 NovaOS",
+    ctaLabel: "打開學務寶",
+    href: "https://xuewubao.vercel.app",
+    external: true,
+    badge: "NovaOS 旗下",
+    accent: "sky",
   },
 ];
 
