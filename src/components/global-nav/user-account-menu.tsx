@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PRODUCT_ECOSYSTEM } from "@/lib/product-ecosystem";
 import { SUBKEEPER_PRODUCT } from "@/lib/subkeeper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -12,6 +13,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -125,6 +129,28 @@ export function UserAccountMenu() {
         <DropdownMenuItem asChild>
           <Link href="/admin/dashboard">進入管理後台</Link>
         </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>旗下產品</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-[min(70vh,22rem)] w-52 overflow-y-auto">
+            {PRODUCT_ECOSYSTEM.map((product) =>
+              product.external ? (
+                <DropdownMenuItem key={product.id} asChild>
+                  <a
+                    href={product.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {product.name}
+                  </a>
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem key={product.id} asChild>
+                  <Link href={product.href}>{product.name}</Link>
+                </DropdownMenuItem>
+              )
+            )}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuItem asChild>
           <a
             href={SUBKEEPER_PRODUCT.siteUrl}
