@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PAID_MODULE_IDS } from "@/lib/novaos";
 import {
-  isPlatformOwnerEmail,
   PLATFORM_OWNER_EMAIL,
   resolveAdminEmails,
 } from "@/lib/platform-admin";
