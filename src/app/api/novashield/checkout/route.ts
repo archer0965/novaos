@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { isAdminEmail } from "@/lib/admin";
-import { buildAutoSubmitHtml, buildCheckoutParams } from "@/lib/ecpay";
+import {
+  buildAutoSubmitHtml,
+  buildCheckoutParams,
+  checkEcpayGatewayHealth,
+} from "@/lib/ecpay";
 import {
   NovaShieldDbUnavailableError,
   NovaShieldForbiddenError,
@@ -97,6 +101,14 @@ export async function POST(request: Request) {
         throw error;
       }
       shopName = shopName || shopId;
+    }
+
+    const gateway = await checkEcpayGatewayHealth();
+    if (!gateway.ok) {
+      return NextResponse.json(
+        { error: gateway.message || "綠界金流暫時無法使用，請稍後再試。" },
+        { status: 503 },
+      );
     }
 
     const baseUrl = getSiteUrl();

@@ -14,7 +14,10 @@ export type NovaPaymentAppCode =
   | "calcboom"
   | "novashield"
   | "novaos"
-  | "dimension";
+  | "dimension"
+  | "novashift"
+  | "xuewubao"
+  | "tuofang";
 
 export type CreateNovaOrderInput = {
   appCode: NovaPaymentAppCode;

@@ -36,6 +36,8 @@ export const config = {
     "/calcboom",
     "/calcboom/:path*",
     "/subkeeper",
+    "/upgrade",
+    "/upgrade/:path*",
     "/login",
     "/signup",
     "/auth/:path*",
