@@ -1,5 +1,7 @@
 "use client";
 
+import DemoDataToggle from "./DemoDataToggle";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -698,7 +700,8 @@ export function AdminDashboard({
                 onUpgradeToPro={() => openUpgradeModal("monthly")}
               />
 
-              <ShopSettingsForm
+              <DemoDataToggle hasRealData={!config.shopId.startsWith("shop-")} />
+            <ShopSettingsForm
                 config={config}
                 onChange={setConfig}
                 onUpgradeToPro={() => openUpgradeModal("monthly")}

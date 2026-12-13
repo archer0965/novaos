@@ -13,6 +13,7 @@ import {
 import { LandingNavbar } from "@/components/novashield/landing/LandingNavbar";
 import { HeroPhoneMockup } from "@/components/novashield/landing/HeroPhoneMockup";
 import { LandingPricing } from "@/components/novashield/landing/LandingPricing";
+import DemoShowcase from "@/components/novashield/landing/DemoShowcase";
 import { FaqAccordion } from "@/components/novashield/landing/FaqAccordion";
 import { MerchantTermsSection } from "@/components/novashield/legal/MerchantTermsSection";
 
@@ -266,13 +267,15 @@ export default function NovaShieldHomePage() {
           </div>
         </section>
 
-        {/* 3. Pricing Section */}
+        <DemoShowcase />
+
+      {/* 3. Pricing Section */}
         <section
           id="pricing"
           className="scroll-mt-20 border-t border-slate-200/70 bg-white py-16 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <LandingPricing />
+      <LandingPricing />
           </div>
         </section>
 
@@ -351,7 +354,7 @@ export default function NovaShieldHomePage() {
               商家評論政策。店家使用本服務時應恪遵合規經營原則，不得進行虛偽評論或強制干涉消費者表達權利。
             </p>
             <p className="text-xs font-medium text-slate-500">
-              © 2026 NovaOS. All rights reserved.
+              以上為功能示範，數據為範例情境<br />© 2026 NovaOS. All rights reserved.
             </p>
           </div>
         </div>
