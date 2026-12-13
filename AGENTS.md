@@ -26,6 +26,13 @@ Checkout 放在主站目錄外（預設 `/agent/ecosystem-sites`），避免 Nex
 
 詳見 `ecosystem/README.md`。
 
+## 平台管理者（必守）
+
+- **站長帳號**：`archer0965@gmail.com`（SSOT：`src/lib/platform-admin.ts`）
+- 主站：`isAdminEmail` + `ensureAdminProfile` → `plan_type: unlimited`、全模組開通、不過期
+- 衛星站：本地白名單必須**永遠聯集**此 email（不可被 `ADMIN_EMAILS` 覆寫掉）；優先信任主站 `GET /api/subscription` 的 `isAdmin` / `fullAccess`
+- **新增子站時**：複製／對齊 `platform-admin` 規則、解鎖最高方案、登記 `ecosystem/sites.json` + `product-ecosystem.ts`（見 `ecosystem/README.md`「新增子站」）
+
 ## 常用指令
 
 ```bash

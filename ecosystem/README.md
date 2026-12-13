@@ -52,3 +52,8 @@ npm run ecosystem:sync
 2. 更新 `src/lib/product-ecosystem.ts` 產品卡
 3. （稽核清單會自動讀 `sites.json`）
 4. `npm run ecosystem:sync`
+5. **平台管理者全開（必做）**
+   - 硬編碼（或聯集）`archer0965@gmail.com` 為 admin／developer，**不可**被 env 白名單覆寫掉
+   - 管理者登入後開通該站**最高方案／全功能**（不走付費閘道）
+   - 優先呼叫主站 `GET /api/subscription`（Bearer `NOVAOS_API_KEY`），信任回傳的 `isAdmin` + `fullAccess`
+   - 參考主站 `src/lib/platform-admin.ts`；拓班／學務寶的 `lib/admin.ts`；拓房 `src/lib/platform-admin.ts` + `buildAccessSnapshot` bypass

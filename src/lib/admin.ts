@@ -1,4 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PAID_MODULE_IDS } from "@/lib/novaos";
+import {
+  isPlatformOwnerEmail,
+  PLATFORM_OWNER_EMAIL,
+  resolveAdminEmails,
+} from "@/lib/platform-admin";
 import { buildVisitStats, type VisitStats } from "@/lib/visits";
 import {
   getCheckoutAmount,
@@ -11,24 +17,22 @@ import {
   type PlanType,
 } from "@/types/database";
 
-/** Hard-coded platform owners; can extend via ADMIN_EMAILS env (comma-separated). */
-const BUILTIN_ADMIN_EMAILS = ["archer0965@gmail.com"];
+export {
+  isPlatformOwnerEmail,
+  PLATFORM_OWNER_EMAIL,
+  PLATFORM_OWNER_EMAILS,
+  resolveAdminEmails,
+} from "@/lib/platform-admin";
 
 /** Internal / demo accounts never counted in ops stats or revenue. */
 const BUILTIN_STATS_EXCLUDE_EMAILS = [
-  "archer0965@gmail.com",
+  PLATFORM_OWNER_EMAIL,
   "0965archer@gmail.com",
   "paycheck.demo+1791916139@gmail.com",
 ];
 
 export function getAdminEmails(): string[] {
-  const fromEnv = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return Array.from(
-    new Set([...BUILTIN_ADMIN_EMAILS, ...fromEnv].map((e) => e.toLowerCase()))
-  );
+  return resolveAdminEmails(process.env.ADMIN_EMAILS);
 }
 
 export function isAdminEmail(email: string | null | undefined): boolean {
@@ -70,7 +74,7 @@ export function isExcludedFromStats(email: string | null | undefined): boolean {
   return false;
 }
 
-/** Ensure admin profile has unlimited plan + all features. */
+/** Ensure admin profile has unlimited plan + all paid modules, never expires. */
 export async function ensureAdminProfile(userId: string): Promise<void> {
   const admin = createAdminClient();
   const { error } = await admin
@@ -82,6 +86,8 @@ export async function ensureAdminProfile(userId: string): Promise<void> {
       expires_at: null, // never expires
       expiry_reminder_3d_for: null,
       expiry_reminder_1d_for: null,
+      // Hub paid modules; runtime also unlocks via isAdmin regardless of this array.
+      active_modules: [...PAID_MODULE_IDS],
     })
     .eq("id", userId);
 
