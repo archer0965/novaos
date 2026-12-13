@@ -1,6 +1,7 @@
 /** Shared helpers for cross-site session handoff after hub login. */
 
 import {
+  canonicalizeReturnOrigin,
   isAbsoluteTrustedReturn,
   isTrustedReturnOrigin,
 } from "@/lib/trusted-returns";
@@ -11,15 +12,16 @@ import {
  */
 export function toProductReceiveUrl(absoluteReturn: string): string {
   const u = new URL(absoluteReturn);
-  if (!isTrustedReturnOrigin(u.origin)) {
+  const origin = canonicalizeReturnOrigin(u.origin);
+  if (!isTrustedReturnOrigin(origin)) {
     throw new Error("Untrusted return origin");
   }
   const path = u.pathname.replace(/\/$/, "") || "/";
   if (path === "/auth/receive") {
-    return `${u.origin}/auth/receive${u.search}${u.hash}`;
+    return `${origin}/auth/receive${u.search}${u.hash}`;
   }
   const nextPath = `${u.pathname || "/"}${u.search || ""}${u.hash || ""}` || "/";
-  const receive = new URL("/auth/receive", u.origin);
+  const receive = new URL("/auth/receive", origin);
   receive.searchParams.set("next", nextPath);
   return receive.toString();
 }
