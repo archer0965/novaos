@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isAdminEmail } from "@/lib/admin";
+import { ensureAdminProfile, isAdminEmail } from "@/lib/admin";
+import { normalizeModules, PAID_MODULE_IDS } from "@/lib/novaos";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * Satellite products (拓班／學務寶) call this with Bearer NOVAOS_API_KEY
+ * Satellite products (拓班／學務寶／拓房…) call this with Bearer NOVAOS_API_KEY
  * to resolve a verified NovaOS account's subscription + admin flag.
  *
  * Query: userId=... and/or email=...
+ *
+ * Platform admins (see `src/lib/platform-admin.ts`) always receive:
+ * `isAdmin: true`, `fullAccess: true`, `plan: "unlimited"`, all paid modules.
  */
 function authorized(req: Request): boolean {
   const key = process.env.NOVAOS_API_KEY?.trim();
@@ -103,6 +107,12 @@ export async function GET(req: Request) {
 
     const email = (profile?.email || emailRaw || "").toLowerCase();
     const isAdmin = isAdminEmail(email);
+
+    // Persist unlimited entitlement when we can resolve a profile id
+    if (isAdmin && profile?.id) {
+      await ensureAdminProfile(profile.id);
+    }
+
     const now = Date.now();
     const expiresMs = profile?.expires_at
       ? new Date(profile.expires_at).getTime()
@@ -114,19 +124,27 @@ export async function GET(req: Request) {
         profile?.plan_type !== "free" &&
         (Number.isNaN(expiresMs) || expiresMs > now));
 
+    const activeModules = isAdmin
+      ? normalizeModules(null, { bundle: true })
+      : Array.isArray(profile?.active_modules)
+        ? profile!.active_modules
+        : [];
+
     return NextResponse.json({
       ok: true,
       userId: profile?.id || userId || null,
       email: email || null,
       verified: Boolean(profile?.id),
       isAdmin,
+      /** Satellites: treat as highest tier / all features unlocked. */
+      fullAccess: isAdmin,
       plan: isAdmin ? "unlimited" : profile?.plan_type || "free",
-      billingCycle: profile?.billing_cycle || null,
-      expiresAt: profile?.expires_at || null,
-      trialEndsAt: profile?.trial_ends_at || null,
-      activeModules: Array.isArray(profile?.active_modules)
-        ? profile!.active_modules
-        : [],
+      billingCycle: isAdmin ? "yearly" : profile?.billing_cycle || null,
+      expiresAt: isAdmin ? null : profile?.expires_at || null,
+      trialEndsAt: isAdmin ? null : profile?.trial_ends_at || null,
+      activeModules,
+      /** Explicit list of hub paid modules for admin (satellites may ignore). */
+      paidModules: isAdmin ? [...PAID_MODULE_IDS] : undefined,
       active,
       generatedAt: new Date().toISOString(),
     });
