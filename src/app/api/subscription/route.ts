@@ -30,6 +30,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const userId = url.searchParams.get("userId")?.trim() || "";
   const emailRaw = url.searchParams.get("email")?.trim().toLowerCase() || "";
+  const product = url.searchParams.get("product")?.trim().toLowerCase() || "";
 
   if (!userId && !emailRaw) {
     return NextResponse.json(
@@ -117,7 +118,7 @@ export async function GET(req: Request) {
     const expiresMs = profile?.expires_at
       ? new Date(profile.expires_at).getTime()
       : NaN;
-    const active =
+    const hubPlanActive =
       isAdmin ||
       profile?.plan_type === "unlimited" ||
       (Boolean(profile?.plan_type) &&
@@ -130,6 +131,28 @@ export async function GET(req: Request) {
         ? profile!.active_modules
         : [];
 
+    // Satellite products store markers like "novashift:full" in active_modules.
+    const productMarker = product
+      ? activeModules
+          .map((m) => String(m))
+          .find((m) => m === product || m.startsWith(`${product}:`))
+      : null;
+    const productPlan = productMarker?.includes(":")
+      ? productMarker.split(":")[1] || "full"
+      : productMarker
+        ? "full"
+        : null;
+    const productActive =
+      Boolean(productPlan) &&
+      (Number.isNaN(expiresMs) || expiresMs > now);
+
+    const plan = isAdmin
+      ? "unlimited"
+      : product
+        ? productPlan || "free"
+        : profile?.plan_type || "free";
+    const active = isAdmin || (product ? productActive : hubPlanActive);
+
     return NextResponse.json({
       ok: true,
       userId: profile?.id || userId || null,
@@ -138,7 +161,7 @@ export async function GET(req: Request) {
       isAdmin,
       /** Satellites: treat as highest tier / all features unlocked. */
       fullAccess: isAdmin,
-      plan: isAdmin ? "unlimited" : profile?.plan_type || "free",
+      plan,
       billingCycle: isAdmin ? "yearly" : profile?.billing_cycle || null,
       expiresAt: isAdmin ? null : profile?.expires_at || null,
       trialEndsAt: isAdmin ? null : profile?.trial_ends_at || null,
@@ -146,6 +169,7 @@ export async function GET(req: Request) {
       /** Explicit list of hub paid modules for admin (satellites may ignore). */
       paidModules: isAdmin ? [...PAID_MODULE_IDS] : undefined,
       active,
+      product: product || null,
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {

@@ -14,6 +14,7 @@ import {
   parseDimensionPlanField,
 } from "@/lib/dimension-billing";
 import { parseSatellitePlanField } from "@/lib/satellite-billing";
+import { fulfillSatellitePurchase } from "@/lib/satellite-fulfill";
 import { activateNovaShieldProForOwner } from "@/lib/novashield/db";
 import { getSiteUrl } from "@/lib/site";
 import { reportTelemetry } from "@/lib/telemetry";
@@ -179,6 +180,7 @@ export async function POST(request: Request) {
 
     if (catalog === "satellite" && parsedPlan.satellite) {
       const sku = parsedPlan.satellite;
+      let firstSeen = true;
       if (tradeNo) {
         const { error: dedupeError } = await admin
           .from("ecpay_processed_trades")
@@ -188,19 +190,43 @@ export async function POST(request: Request) {
             rtn_code: rtnCode,
             plan_field: params.CustomField2 || null,
           });
-        if (dedupeError && dedupeError.code !== "23505") {
+        if (dedupeError?.code === "23505") {
+          firstSeen = false;
+        } else if (dedupeError) {
           console.error("[ecpay/callback] satellite trade insert", dedupeError);
         }
       }
+      // Always attempt fulfill (idempotent on product sites); firstSeen only for telemetry tone.
+      const fulfilled = await fulfillSatellitePurchase({
+        sku,
+        userId: sellerId,
+        tradeNo: tradeNo || `sat-${sellerId}-${Date.now()}`,
+        storeId: (params.CustomField3 || "").trim() || null,
+      });
       await reportTelemetry({
         source: "api/checkout/callback",
-        kind: "payment_success",
-        severity: "info",
-        message: `satellite_paid ${sku.product} ${sku.plan}`,
+        kind: fulfilled.ok ? "payment_success" : "payment_failure",
+        severity: fulfilled.ok ? "info" : "error",
+        message: fulfilled.ok
+          ? `satellite_fulfill_ok ${sku.product} ${sku.plan}${firstSeen ? "" : " replay"}`
+          : `satellite_fulfill_failed ${sku.product} ${fulfilled.status} ${fulfilled.body}`,
         product: sku.product,
         userId: sellerId,
-        meta: { tradeNo, amount: sku.amount },
+        meta: {
+          tradeNo,
+          amount: sku.amount,
+          target: fulfilled.target,
+          body: fulfilled.body.slice(0, 200),
+        },
       });
+      if (!fulfilled.ok) {
+        console.error(
+          "[ecpay/callback] satellite fulfill failed",
+          sku.product,
+          fulfilled.status,
+          fulfilled.body,
+        );
+      }
       return new NextResponse("1|OK", {
         status: 200,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
