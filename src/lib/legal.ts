@@ -24,6 +24,14 @@ export const LEGAL_COVERED_SERVICES = [
     name: "CalcBoom 算爆它",
     note: "社交算帳與避坑神算（主站／calcboom；補充條款見該模組頁）",
   },
+  {
+    name: "拓班 NovaShift",
+    note: "小店排班管理（獨立站；帳號／金流／LINE 接回拓新雲端）",
+  },
+  {
+    name: "學務寶",
+    note: "補習班班務管理（獨立站；帳號／金流／LINE 接回拓新雲端）",
+  },
 ] as const;
 
 export type LegalDocId =

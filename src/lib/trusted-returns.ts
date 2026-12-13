@@ -9,6 +9,8 @@ export const TRUSTED_PRODUCT_ORIGINS = [
   "https://temporary-speedy-reef-cy4xhhu.vercel.app",
   "https://novadimension.vercel.app",
   "https://tuofang-tour.vercel.app",
+  "https://nova-shift-ten.vercel.app",
+  "https://xuewubao.vercel.app",
   // Preview aliases occasionally used in docs / bookmarks
   "https://novastore.vercel.app",
 ] as const;

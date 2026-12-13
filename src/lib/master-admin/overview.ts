@@ -3,6 +3,12 @@ import {
   isExcludedFromStats,
   loadEmailMapSafe,
 } from "@/lib/master-admin/stats-helpers";
+import {
+  emptyRemoteSnapshot,
+  fetchRemoteProductStats,
+  remoteSubscriptionRevenue,
+  type RemoteStatsSnapshot,
+} from "@/lib/master-admin/remote-stats";
 
 export type OverviewKpis = {
   totalUsers: number;
@@ -27,6 +33,15 @@ export type OverviewKpis = {
     activeProShops: number;
     expiringSoon: number;
     revenueThisMonth: number;
+  };
+  /** Satellite products fetched via Bearer NOVAOS_API_KEY. */
+  novashift: RemoteStatsSnapshot;
+  xuewubao: RemoteStatsSnapshot;
+  /** Nova商譽寶本月 + 拓班／學務寶估測 MRR（有同步方案時）. */
+  subscriptionRevenueSummary: {
+    novashieldThisMonth: number;
+    remoteEstimatedMrr: number;
+    combined: number;
   };
   asOf: string;
 };
@@ -194,6 +209,20 @@ export async function buildOverviewKpis(): Promise<OverviewKpis> {
     /* ignore if migration 030 not applied yet */
   }
 
+  // Satellite remote stats — isolated; failures must not break overview.
+  let remotes: Awaited<ReturnType<typeof fetchRemoteProductStats>>;
+  try {
+    remotes = await fetchRemoteProductStats(["novashift", "xuewubao"]);
+  } catch {
+    remotes = {
+      novashift: emptyRemoteSnapshot("novashift"),
+      xuewubao: emptyRemoteSnapshot("xuewubao"),
+    };
+  }
+
+  const remoteMrr = remoteSubscriptionRevenue(remotes);
+  const nsRevenue = Math.round(novashieldRevenueThisMonth);
+
   return {
     totalUsers,
     newUsersThisMonth,
@@ -216,7 +245,14 @@ export async function buildOverviewKpis(): Promise<OverviewKpis> {
       totalShops: novashieldTotalShops,
       activeProShops: novashieldActivePro,
       expiringSoon: novashieldExpiringSoon,
-      revenueThisMonth: Math.round(novashieldRevenueThisMonth),
+      revenueThisMonth: nsRevenue,
+    },
+    novashift: remotes.novashift,
+    xuewubao: remotes.xuewubao,
+    subscriptionRevenueSummary: {
+      novashieldThisMonth: nsRevenue,
+      remoteEstimatedMrr: remoteMrr,
+      combined: nsRevenue + remoteMrr,
     },
     asOf: new Date().toISOString(),
   };

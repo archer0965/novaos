@@ -15,7 +15,9 @@ export type CentralProductId =
   | "novashield"
   | "docmate"
   | "dimension"
-  | "subkeeper";
+  | "subkeeper"
+  | "novashift"
+  | "xuewubao";
 
 export type CentralPlanRow = {
   product_id: CentralProductId;
@@ -36,6 +38,8 @@ export type CentralPlanRow = {
     | "docmate-site"
     | "dimension-site"
     | "novashield-site"
+    | "novashift-site"
+    | "xuewubao-site"
     | "local-free";
   notes?: string;
 };
@@ -336,6 +340,104 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
     product_status: "active",
     authority: "local-free",
     notes: "正式網址 temporary-speedy-reef-cy4xhhu.vercel.app",
+  },
+  {
+    product_id: "novashift",
+    product_name: "拓班 NovaShift",
+    product_url: "https://nova-shift-ten.vercel.app",
+    plan_id: "free",
+    plan_name: "免費版",
+    monthly_price: 0,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { employees: 5 },
+    feature_list: ["5 人以下", "手動排班"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "novashift-site",
+    notes: "綠界／LINE／帳號與 hub 共用（NOVAOS_API_KEY）",
+  },
+  {
+    product_id: "novashift",
+    product_name: "拓班 NovaShift",
+    product_url: "https://nova-shift-ten.vercel.app",
+    plan_id: "basic",
+    plan_name: "基本版",
+    monthly_price: 99,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { employees: 15 },
+    feature_list: ["15 人", "技能矩陣", "換班申請"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "novashift-site",
+  },
+  {
+    product_id: "novashift",
+    product_name: "拓班 NovaShift",
+    product_url: "https://nova-shift-ten.vercel.app",
+    plan_id: "full",
+    plan_name: "完整版",
+    monthly_price: 199,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { employees: "unlimited" },
+    feature_list: ["不限人數", "自動排班", "打卡", "薪資匯出"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "novashift-site",
+  },
+  {
+    product_id: "xuewubao",
+    product_name: "學務寶",
+    product_url: "https://xuewubao.vercel.app",
+    plan_id: "free",
+    plan_name: "免費版",
+    monthly_price: 0,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { students: 20 },
+    feature_list: ["20 名學生以下", "點名"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "xuewubao-site",
+    notes: "綠界／LINE／帳號與 hub 共用（NOVAOS_API_KEY）",
+  },
+  {
+    product_id: "xuewubao",
+    product_name: "學務寶",
+    product_url: "https://xuewubao.vercel.app",
+    plan_id: "basic",
+    plan_name: "基本版",
+    monthly_price: 199,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { students: 100 },
+    feature_list: ["100 名學生", "繳費提醒", "家長通知"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "xuewubao-site",
+  },
+  {
+    product_id: "xuewubao",
+    product_name: "學務寶",
+    product_url: "https://xuewubao.vercel.app",
+    plan_id: "full",
+    plan_name: "完整版",
+    monthly_price: 399,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { students: "unlimited" },
+    feature_list: ["不限學生", "自動催繳", "報表", "多分校"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "xuewubao-site",
   },
 ];
 

@@ -6,6 +6,8 @@ export type AdminSiteId =
   | "aidoc"
   | "subkeeper"
   | "dimension"
+  | "novashift"
+  | "xuewubao"
   | "users"
   | "settings";
 
@@ -33,7 +35,7 @@ export type AdminProductMeta = {
   accent: "amber" | "cyan" | "sky" | "emerald" | "rose";
 };
 
-/** Five commercial products under the NovaOS hub. */
+/** Commercial products under the NovaOS hub (incl. satellite stats cards). */
 export const ADMIN_PRODUCTS: AdminProductMeta[] = [
   {
     id: "novastore",
@@ -79,6 +81,28 @@ export const ADMIN_PRODUCTS: AdminProductMeta[] = [
     blurb: "個人訂閱追蹤與提醒",
     accent: "emerald",
   },
+  {
+    id: "novashift",
+    label: "拓班 NovaShift",
+    short: "拓班",
+    href: "/admin/novashift",
+    publicUrl: "https://nova-shift-ten.vercel.app",
+    opsUrl: "https://nova-shift-ten.vercel.app",
+    opsLabel: "拓班營運站",
+    blurb: "小店排班・遠端同步數據",
+    accent: "rose",
+  },
+  {
+    id: "xuewubao",
+    label: "學務寶",
+    short: "學務寶",
+    href: "/admin/xuewubao",
+    publicUrl: "https://xuewubao.vercel.app",
+    opsUrl: "https://xuewubao.vercel.app",
+    opsLabel: "學務寶營運站",
+    blurb: "補習班班務・遠端同步數據",
+    accent: "sky",
+  },
 ];
 
 export const ADMIN_NAV_OVERVIEW: AdminNavItem = {
@@ -103,7 +127,11 @@ export const ADMIN_NAV_PRODUCTS: AdminNavItem[] = ADMIN_PRODUCTS.map((p) => ({
             ? "FileText"
             : p.id === "subkeeper"
               ? "CreditCard"
-              : "Box",
+              : p.id === "novashift"
+                ? "CalendarClock"
+                : p.id === "xuewubao"
+                  ? "GraduationCap"
+                  : "Box",
 }));
 
 export const ADMIN_NAV_PLATFORM: AdminNavItem[] = [
@@ -136,6 +164,8 @@ export function siteFromPath(pathname: string): AdminSiteId {
   if (pathname.startsWith("/admin/aidoc")) return "aidoc";
   if (pathname.startsWith("/admin/subkeeper")) return "subkeeper";
   if (pathname.startsWith("/admin/dimension")) return "dimension";
+  if (pathname.startsWith("/admin/novashift")) return "novashift";
+  if (pathname.startsWith("/admin/xuewubao")) return "xuewubao";
   if (pathname.startsWith("/admin/users")) return "users";
   if (pathname.startsWith("/admin/settings")) return "settings";
   return "overview";

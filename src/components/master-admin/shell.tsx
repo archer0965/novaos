@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Box,
+  CalendarClock,
   CalendarDays,
   CreditCard,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -32,6 +34,8 @@ const ICONS = {
   LayoutDashboard,
   ShoppingCart,
   CalendarDays,
+  CalendarClock,
+  GraduationCap,
   Shield,
   FileText,
   CreditCard,

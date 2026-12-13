@@ -20,6 +20,7 @@ import type {
   ActivitySeriesPoint,
   OverviewKpis,
 } from "@/lib/master-admin/overview";
+import type { RemoteStatsSnapshot } from "@/lib/master-admin/remote-stats";
 import { cn } from "@/lib/utils";
 
 function formatTwd(n: number) {
@@ -34,6 +35,14 @@ function formatWhen(iso: string) {
   }
 }
 
+function formatPricing(pricing: Record<string, number> | undefined) {
+  if (!pricing) return "";
+  const parts = Object.entries(pricing).map(
+    ([k, v]) => `${k} ${v === 0 ? "免費" : `NT$${v}`}`
+  );
+  return parts.join("／");
+}
+
 const CARD_ACCENT: Record<string, string> = {
   amber: "hover:border-amber-400/40",
   cyan: "hover:border-cyan-400/40",
@@ -42,35 +51,96 @@ const CARD_ACCENT: Record<string, string> = {
   rose: "hover:border-rose-400/40",
 };
 
+function remoteMetric(snap: RemoteStatsSnapshot | undefined): {
+  value: string;
+  hint: string;
+  tone: "ok" | "empty" | "error" | "muted";
+} {
+  if (!snap) return { value: "—", hint: "載入中", tone: "muted" };
+  if (snap.status === "unconfigured") {
+    return {
+      value: "尚未設定金鑰",
+      hint: snap.error || "請設定 NOVAOS_API_KEY",
+      tone: "error",
+    };
+  }
+  if (snap.status === "error") {
+    const last = snap.lastSuccessAt
+      ? `最後成功 ${formatWhen(snap.lastSuccessAt)}`
+      : "尚無成功同步";
+    return {
+      value: "同步失敗",
+      hint: `${snap.error || "抓取失敗"} · ${last}`,
+      tone: "error",
+    };
+  }
+  if (snap.status === "empty" || !snap.stats) {
+    const pricing = formatPricing(snap.product?.pricingTWDperMonth);
+    return {
+      value: "尚無同步數據",
+      hint: [
+        snap.product?.brand || "拓新雲端 NovaOS",
+        pricing ? `定價 ${pricing}` : null,
+        snap.note || null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      tone: "empty",
+    };
+  }
+
+  const s = snap.stats;
+  if (snap.id === "novashift") {
+    return {
+      value: `${Number(s.employees) || 0} 員工`,
+      hint: `方案 ${String(s.plan || "—")} · 已排 ${Number(s.assignments) || 0} · 待審換班 ${Number(s.pendingSwaps) || 0} · 打卡 ${Number(s.clocks) || 0}`,
+      tone: "ok",
+    };
+  }
+  return {
+    value: `${Number(s.students) || 0} 學生`,
+    hint: `方案 ${String(s.plan || "—")} · ${Number(s.classes) || 0} 班 · 逾期 ${Number(s.overduePayments) || 0} · 未繳 ${formatTwd(Number(s.unpaidAmount) || 0)}`,
+    tone: "ok",
+  };
+}
+
 function productMetric(
   id: string,
   kpis: OverviewKpis | null,
   loading: boolean
-): { value: string; hint: string } {
-  if (loading || !kpis) return { value: "—", hint: "載入中" };
+): { value: string; hint: string; tone?: "ok" | "empty" | "error" | "muted" } {
+  if (loading || !kpis) return { value: "—", hint: "載入中", tone: "muted" };
   switch (id) {
     case "novastore":
       return {
         value: formatTwd(kpis.novastore.gmvThisMonth),
         hint: `待對帳 ${kpis.novastore.pendingReports} · 本月對帳 ${kpis.novastore.matchedOrdersThisMonth}`,
+        tone: "ok",
       };
     case "booking":
       return {
         value: String(kpis.booking.appointmentsThisMonth),
         hint: `完工率 ${kpis.booking.completionRate}% · 完工 ${kpis.booking.completedThisMonth}`,
+        tone: "ok",
       };
     case "subkeeper":
       return {
         value: String(kpis.subkeeper.totalActiveSubscriptions),
         hint: `月額約 ${formatTwd(kpis.subkeeper.monthlyTrackedAmount)} · 7 日內到期 ${kpis.subkeeper.dueSoonCount}`,
+        tone: "ok",
       };
     case "novashield":
       return {
         value: `${kpis.novashield?.totalShops ?? 0} 店`,
         hint: `有效 PRO ${kpis.novashield?.activeProShops ?? 0} · 本月 ${formatTwd(kpis.novashield?.revenueThisMonth ?? 0)}`,
+        tone: "ok",
       };
+    case "novashift":
+      return remoteMetric(kpis.novashift);
+    case "xuewubao":
+      return remoteMetric(kpis.xuewubao);
     default:
-      return { value: "—", hint: "" };
+      return { value: "—", hint: "", tone: "muted" };
   }
 }
 
@@ -156,6 +226,20 @@ export function MasterDashboardClient() {
         </Link>
       </section>
 
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+        <p className="text-xs text-slate-400">訂閱收入彙總（共用綠界）</p>
+        <p className="mt-1 font-display text-xl font-semibold tabular-nums text-white">
+          {loading || !kpis
+            ? "—"
+            : formatTwd(kpis.subscriptionRevenueSummary?.combined ?? 0)}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          {kpis
+            ? `商譽寶本月 ${formatTwd(kpis.subscriptionRevenueSummary?.novashieldThisMonth ?? 0)} · 拓班／學務寶估測 MRR ${formatTwd(kpis.subscriptionRevenueSummary?.remoteEstimatedMrr ?? 0)}`
+            : " "}
+        </p>
+      </section>
+
       <section>
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
@@ -173,7 +257,9 @@ export function MasterDashboardClient() {
                 key={product.id}
                 className={cn(
                   "flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition",
-                  CARD_ACCENT[product.accent]
+                  CARD_ACCENT[product.accent],
+                  metric.tone === "error" && "border-rose-500/25",
+                  metric.tone === "empty" && "border-amber-400/20"
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -194,7 +280,16 @@ export function MasterDashboardClient() {
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
-                <p className="mt-4 font-display text-xl font-semibold tabular-nums text-white">
+                <p
+                  className={cn(
+                    "mt-4 font-display text-xl font-semibold tabular-nums",
+                    metric.tone === "error"
+                      ? "text-rose-200"
+                      : metric.tone === "empty"
+                        ? "text-amber-100"
+                        : "text-white"
+                  )}
+                >
                   {metric.value}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">{metric.hint}</p>
