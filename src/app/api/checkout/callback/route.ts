@@ -13,6 +13,7 @@ import {
   fulfillDimensionCredits,
   parseDimensionPlanField,
 } from "@/lib/dimension-billing";
+import { parseSatellitePlanField } from "@/lib/satellite-billing";
 import { activateNovaShieldProForOwner } from "@/lib/novashield/db";
 import { getSiteUrl } from "@/lib/site";
 import { reportTelemetry } from "@/lib/telemetry";
@@ -55,14 +56,25 @@ async function parseBody(request: Request): Promise<Record<string, string>> {
 
 function parsePlanField(raw: string): {
   mode: "purchase" | "upgrade";
-  catalog: "novaos" | "ai_doc" | "dimension";
+  catalog: "novaos" | "ai_doc" | "dimension" | "satellite";
   plan: PaidPlanKey | "pro" | "business" | string;
   includesNovaShield?: boolean;
   aiPlan?: "pro" | "business";
   dimensionPlan?: ReturnType<typeof parseDimensionPlanField>;
+  satellite?: ReturnType<typeof parseSatellitePlanField>;
   cycle: BillingCycle;
 } {
   const parts = (raw || "pro:monthly").split(":");
+  const satellite = parseSatellitePlanField(raw);
+  if (satellite) {
+    return {
+      mode: "purchase",
+      catalog: "satellite",
+      plan: satellite.plan,
+      satellite,
+      cycle: satellite.months >= 12 ? "yearly" : "monthly",
+    };
+  }
   const dimPlan = parseDimensionPlanField(raw);
   if (dimPlan) {
     return {
@@ -164,6 +176,36 @@ export async function POST(request: Request) {
     }
 
     const admin = createAdminClient();
+
+    if (catalog === "satellite" && parsedPlan.satellite) {
+      const sku = parsedPlan.satellite;
+      if (tradeNo) {
+        const { error: dedupeError } = await admin
+          .from("ecpay_processed_trades")
+          .insert({
+            merchant_trade_no: tradeNo,
+            seller_id: sellerId,
+            rtn_code: rtnCode,
+            plan_field: params.CustomField2 || null,
+          });
+        if (dedupeError && dedupeError.code !== "23505") {
+          console.error("[ecpay/callback] satellite trade insert", dedupeError);
+        }
+      }
+      await reportTelemetry({
+        source: "api/checkout/callback",
+        kind: "payment_success",
+        severity: "info",
+        message: `satellite_paid ${sku.product} ${sku.plan}`,
+        product: sku.product,
+        userId: sellerId,
+        meta: { tradeNo, amount: sku.amount },
+      });
+      return new NextResponse("1|OK", {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
 
     // 拓維空間：付款成功後授權產品站入帳（Credit／訂閱）
     if (catalog === "dimension" && parsedPlan.dimensionPlan) {

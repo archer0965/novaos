@@ -23,6 +23,7 @@ const LOCAL_DEV_ORIGINS = [
 
 export function isTrustedReturnOrigin(origin: string): boolean {
   const o = origin.replace(/\/$/, "");
+  if (o === NOVAOS_HUB_ORIGIN) return true;
   if (TRUSTED_PRODUCT_ORIGINS.includes(o as (typeof TRUSTED_PRODUCT_ORIGINS)[number])) {
     return true;
   }
