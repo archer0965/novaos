@@ -15,14 +15,28 @@ export const TRUSTED_PRODUCT_ORIGINS = [
   "https://novastore.vercel.app",
 ] as const;
 
+/**
+ * Dead / renamed Vercel aliases → current product origins.
+ * Example: old 拓房 host `g-tour.vercel.app` (DEPLOYMENT_NOT_FOUND).
+ */
+export const STALE_PRODUCT_ORIGIN_ALIASES: Record<string, string> = {
+  "https://g-tour.vercel.app": "https://tuofang-tour.vercel.app",
+};
+
 const LOCAL_DEV_ORIGINS = [
   "http://localhost:3000",
   "http://localhost:3001",
   "http://127.0.0.1:3000",
 ] as const;
 
-export function isTrustedReturnOrigin(origin: string): boolean {
+/** Rewrite known stale origins before trust checks / handoff. */
+export function canonicalizeReturnOrigin(origin: string): string {
   const o = origin.replace(/\/$/, "");
+  return STALE_PRODUCT_ORIGIN_ALIASES[o] || o;
+}
+
+export function isTrustedReturnOrigin(origin: string): boolean {
+  const o = canonicalizeReturnOrigin(origin);
   if (o === NOVAOS_HUB_ORIGIN) return true;
   if (TRUSTED_PRODUCT_ORIGINS.includes(o as (typeof TRUSTED_PRODUCT_ORIGINS)[number])) {
     return true;
@@ -53,9 +67,10 @@ export function resolveAuthNext(
   if (next.startsWith("https://") || next.startsWith("http://")) {
     try {
       const u = new URL(next);
-      if (!isTrustedReturnOrigin(u.origin)) return fallback;
+      const origin = canonicalizeReturnOrigin(u.origin);
+      if (!isTrustedReturnOrigin(origin)) return fallback;
       if (u.username || u.password) return fallback;
-      return `${u.origin}${u.pathname}${u.search}${u.hash}`;
+      return `${origin}${u.pathname}${u.search}${u.hash}`;
     } catch {
       return fallback;
     }
