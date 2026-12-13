@@ -45,11 +45,12 @@ function trimEnv(name: string): string {
 
 /**
  * Which ECPay checkout methods to offer.
- * Default ALL — Credit alone fails with 10200074 when card collection is not enabled.
- * Override with ECPAY_CHOOSE_PAYMENT=Credit|ATM|CVS|...
+ * Always prefer ALL — a single method (e.g. Credit) returns 10200141 when that
+ * service is not contracted on the merchant.
  */
 export function getEcpayChoosePayment(): string {
   const raw = trimEnv("ECPAY_CHOOSE_PAYMENT").toLowerCase();
+  if (!raw || raw === "all") return "ALL";
   const map: Record<string, string> = {
     all: "ALL",
     credit: "Credit",
@@ -63,44 +64,49 @@ export function getEcpayChoosePayment(): string {
     weixin: "WeiXin",
     digitalpayment: "DigitalPayment",
   };
-  if (!raw) return "ALL";
-  return map[raw] || trimEnv("ECPAY_CHOOSE_PAYMENT") || "ALL";
+  // Unknown / garbage env values must not become ChoosePayment (causes 10200141).
+  return map[raw] || "ALL";
 }
 
 export function getEcpayConfig(): EcpayConfig {
   const stage = isEcpayStage();
+  const envMerchant = trimEnv("ECPAY_MERCHANT_ID");
+  const envKey = trimEnv("ECPAY_HASH_KEY");
+  const envIv = trimEnv("ECPAY_HASH_IV");
 
   if (stage) {
+    // Never pair a production MerchantID with payment-stage — ECPay returns 10200141.
+    if (envMerchant && envMerchant !== ECPAY_STAGE_DEFAULTS.MerchantID) {
+      console.warn(
+        "[ECPay] ECPAY_STAGE=true with production MerchantID; forcing official stage credentials (avoids 10200141)"
+      );
+    }
     return {
-      MerchantID: trimEnv("ECPAY_MERCHANT_ID") || ECPAY_STAGE_DEFAULTS.MerchantID,
-      HashKey: trimEnv("ECPAY_HASH_KEY") || ECPAY_STAGE_DEFAULTS.HashKey,
-      HashIV: trimEnv("ECPAY_HASH_IV") || ECPAY_STAGE_DEFAULTS.HashIV,
+      MerchantID: ECPAY_STAGE_DEFAULTS.MerchantID,
+      HashKey: ECPAY_STAGE_DEFAULTS.HashKey,
+      HashIV: ECPAY_STAGE_DEFAULTS.HashIV,
       paymentUrl: "https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5",
       isStage: true,
     };
   }
 
-  const MerchantID = trimEnv("ECPAY_MERCHANT_ID");
-  const HashKey = trimEnv("ECPAY_HASH_KEY");
-  const HashIV = trimEnv("ECPAY_HASH_IV");
-
-  if (!MerchantID || !HashKey || !HashIV) {
+  if (!envMerchant || !envKey || !envIv) {
     throw new Error(
       "Production ECPay requires ECPAY_MERCHANT_ID, ECPAY_HASH_KEY, ECPAY_HASH_IV"
     );
   }
 
-  // Safety: never silently use stage merchant in production mode
-  if (MerchantID === ECPAY_STAGE_DEFAULTS.MerchantID) {
-    console.warn(
-      "[ECPay] Production mode is using stage MerchantID 2000132 — check ECPAY_STAGE / credentials"
+  // Safety: never post stage MerchantID to production URL (10200094 / 10200141)
+  if (envMerchant === ECPAY_STAGE_DEFAULTS.MerchantID) {
+    throw new Error(
+      "正式環境誤用測試 MerchantID 2000132。請在 Vercel 設定 ECPAY_STAGE=false 並填入正式商店代號／全方位金流 Hash，或改回 ECPAY_STAGE=true 走測試。"
     );
   }
 
   return {
-    MerchantID,
-    HashKey,
-    HashIV,
+    MerchantID: envMerchant,
+    HashKey: envKey,
+    HashIV: envIv,
     paymentUrl: "https://payment.ecpay.com.tw/Cashier/AioCheckOut/V5",
     isStage: false,
   };
@@ -324,6 +330,9 @@ let healthCache: { at: number; value: EcpayGatewayHealth } | null = null;
 export const ECPAY_CREDENTIAL_ERROR =
   "綠界金流憑證異常（錯誤 10200074）：商店代號與 HashKey／HashIV 不成對，或全方位金流收款尚未開通。請到綠界廠商專區「系統介接設定 → 全方位金流」重新複製 Hash（不要用物流金鑰），更新 Vercel 的 ECPAY_MERCHANT_ID／ECPAY_HASH_KEY／ECPAY_HASH_IV 後再試。";
 
+export const ECPAY_NO_METHOD_ERROR =
+  "綠界錯誤 10200141（商店尚未提供任何付款方式）：請確認 (1) Vercel 的 ECPAY_STAGE 與金鑰環境一致（正式金鑰必須配 payment.ecpay.com.tw，不可打到 -stage）；(2) 綠界廠商專區已開通全方位金流收款（信用卡／ATM／超商至少一種）。";
+
 /**
  * Throwaway probe so we never redirect shoppers to ECPay's blank「交易失敗」page.
  * Result is cached briefly to avoid hammering ECPay on every click.
@@ -405,7 +414,9 @@ export async function checkEcpayGatewayHealth(
           message:
             code === "10200074"
               ? ECPAY_CREDENTIAL_ERROR
-              : msg || "綠界拒絕結帳，請稍後再試或聯絡客服",
+              : code === "10200141"
+                ? ECPAY_NO_METHOD_ERROR
+                : msg || "綠界拒絕結帳，請稍後再試或聯絡客服",
           checkedAt: new Date().toISOString(),
         };
     healthCache = { at: now, value };
