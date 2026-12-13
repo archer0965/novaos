@@ -57,10 +57,16 @@ export function MarketingNav() {
 
   useEffect(() => {
     let cancelled = false;
-    const supabase = createClient();
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled) setSignedIn(Boolean(data.session?.user));
-    });
+    try {
+      const supabase = createClient();
+      void supabase.auth.getSession().then(({ data }) => {
+        if (!cancelled) setSignedIn(Boolean(data.session?.user));
+      }).catch(() => {
+        /* ignore auth probe failures */
+      });
+    } catch {
+      /* missing local Supabase env must not blank the marketing nav */
+    }
     return () => {
       cancelled = true;
     };
