@@ -62,7 +62,7 @@ export function ModuleActivateGate({
             </>
           ) : (
             <>
-              早鳥名額已滿 → 啟用後 <strong>7 天免費試用</strong>＋一般價
+              早鳥名額已滿 → 啟用後 <strong>14 天免費試用</strong>＋一般價
             </>
           )}
         </li>
