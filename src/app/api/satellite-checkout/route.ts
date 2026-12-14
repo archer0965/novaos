@@ -9,6 +9,7 @@ import {
   buildCheckoutParams,
   checkEcpayGatewayHealth,
 } from "@/lib/ecpay";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/admin";
 import { getSiteUrl } from "@/lib/site";
 import { isTrustedReturnOrigin } from "@/lib/trusted-returns";
@@ -39,10 +40,21 @@ function sanitizeClientBack(raw: string | null | undefined, fallback: string) {
 export async function POST(request: Request) {
   try {
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    let { data: { user } } = await supabase.auth.getUser();
 
+    if (!user) {
+      const apiKey = process.env.NOVAOS_API_KEY?.trim();
+      const auth = request.headers.get("authorization") ?? "";
+      if (apiKey && auth === `Bearer ${apiKey}`) {
+        const peek = await request.clone().json().catch(() => ({}));
+        const email = String(peek.email ?? peek.userId ?? "").trim().toLowerCase();
+        if (email.includes("@")) {
+          const admin = createAdminClient();
+          const { data: profile } = await admin.from("profiles").select("id,email").eq("email", email).maybeSingle();
+          if (profile) user = { id: profile.id, email: profile.email } as unknown as typeof user;
+        }
+      }
+    }
     if (!user) {
       return NextResponse.json(
         { error: "請先登入拓新雲端帳號", code: "AUTH_REQUIRED" },
