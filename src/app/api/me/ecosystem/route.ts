@@ -104,7 +104,7 @@ export async function GET() {
           plan: bundleIncluded ? "pro" : "independent",
           label: bundleIncluded
             ? "已開通 PRO（含於組合／全家桶）"
-            : "獨立訂閱（免費版 $0／專業版 $199 或組合方案）",
+            : "獨立訂閱（免費版 NT$0／專業版 NT$199 或組合方案）",
           expiresAt: bundleIncluded ? profile?.expires_at || null : null,
           trialEndsAt: null,
         },

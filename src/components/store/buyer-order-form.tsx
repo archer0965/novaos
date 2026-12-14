@@ -695,7 +695,7 @@ export function BuyerOrderForm({ product }: { product: PublicStoreProduct }) {
             <span className="text-muted-foreground">運費</span>
             <span className="font-medium">
               {shippingQuote.freeShippingApplied
-                ? "免運 $0"
+                ? "免運 NT$0"
                 : formatTWD(shippingQuote.shippingFee)}
             </span>
           </div>

@@ -5,14 +5,14 @@ import { ChevronDown, HelpCircle } from "lucide-react";
 
 const FAQ_ITEMS = [
   {
-    question: "Q：免費版 ($0) 與專業版 ($199/月) 的主要差別是什麼？",
+    question: "Q：免費版 (NT$0) 與專業版 (NT$199/月) 的主要差別是什麼？",
     answer:
-      "免費版提供單一總體星等評分與 Email 客訴通知；專業版解鎖「多維度自訂評分」（如餐點、服務、環境）、自訂品牌 Logo 與主題色，以及「LINE 官方帳號 Deep Link 私訊引導」，讓顧客能直接開啟 LINE 與店家進行一對一即時溝通。",
+      "免費版提供單一總體星等評分與 Email 客訴通知；專業版解鎖「多維度自訂評分」（如餐點、服務、環境）、自訂品牌 Logo 與主題色，以及「LINE 官方帳號 一鍵私訊引導」，讓顧客能直接開啟 LINE 與店家進行一對一即時溝通。",
   },
   {
     question: "Q：專業版的「LINE 即時私訊引導」需要串接複雜的 API 嗎？",
     answer:
-      "完全不需要！店家只需在後台填入自己的 LINE 官方帳號 ID（例如 @ourshop），系統會透過原生 Deep Link，在顧客給予低分時自動開啟 LINE App 並預填客訴訊息，讓您零門檻上手。",
+      "完全不需要！店家只需在後台填入自己的 LINE 官方帳號 ID（例如 @ourshop），系統會透過原生 一鍵連結，在顧客給予低分時自動開啟 LINE App 並預填客訴訊息，讓您零門檻上手。",
   },
   {
     question: "Q：使用 Nova商譽寶 會不會違反 Google 商家政策或台灣法規？",

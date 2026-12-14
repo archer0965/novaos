@@ -20,7 +20,7 @@ export function ProUpgradeCard({ onUpgrade, detail }: ProUpgradeCardProps) {
               付費升級開啟功能
             </span>
             <p className="text-sm font-bold text-slate-900">
-              升級專業版 ($199/月 或 $1,990/年) 解鎖 LINE 即時私訊對話與多維度評分
+              升級專業版 (NT$199/月 或 NT$1,990/年) 解鎖 LINE 即時私訊對話與多維度評分
             </p>
           </div>
           {detail && (

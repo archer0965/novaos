@@ -87,7 +87,7 @@ export default async function DashboardPage() {
           {typedProfile.shop_name
             ? `${typedProfile.shop_name} · 管理本月轉帳回報`
             : "完成個人設定後，即可分享回報連結給買家"}
-          {isAdmin ? " · 管理者帳號" : ""}
+          {isAdmin ? " · 全功能方案" : ""}
         </p>
       </div>
 

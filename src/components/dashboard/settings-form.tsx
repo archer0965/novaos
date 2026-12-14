@@ -560,7 +560,7 @@ export function SettingsForm({
 
       {isAdmin ? (
         <section className="rounded-2xl border border-primary/20 bg-primary/5 p-5 text-sm">
-          <p className="font-display text-lg font-semibold">管理者帳號</p>
+          <p className="font-display text-lg font-semibold">全功能方案</p>
           <p className="mt-1 text-muted-foreground">
             已開通全部功能與無限訂單額度，無需升級付費方案。可至「管理」查看營運統計。
           </p>

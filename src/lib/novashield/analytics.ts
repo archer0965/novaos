@@ -70,7 +70,7 @@ function buildMockRecentFeedbacks(shopId: string): FeedbackLogItem[] {
       notes: [
         {
           id: `${shopId}-note-1`,
-          note: "已透過 LINE 私訊致歉並提供 $100 折價券，等待顧客回覆下次預約時間。",
+          note: "已透過 LINE 私訊致歉並提供 NT$100 折價券，等待顧客回覆下次預約時間。",
           author: "值班店長",
           statusAfter: "in_progress",
           createdAt: "2026-11-27T02:35:00.000Z",
@@ -167,7 +167,7 @@ function buildMockRecentFeedbacks(shopId: string): FeedbackLogItem[] {
       notes: [
         {
           id: `${shopId}-note-7`,
-          note: "已於 11/25 LINE 私訊致歉並退款 $100，顧客表示滿意；已通知採購更換加厚提袋。",
+          note: "已於 11/25 LINE 私訊致歉並退款 NT$100，顧客表示滿意；已通知採購更換加厚提袋。",
           author: "門市店長",
           statusAfter: "resolved",
           createdAt: "2026-11-25T10:30:00.000Z",

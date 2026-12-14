@@ -62,13 +62,13 @@ export async function sendEmailFeedback(
 
     if (!response.ok) {
       throw new Error(
-        `Email 通知服務（${isWeb3Forms ? "Web3Forms" : "Formspree"}）回傳錯誤狀態 ${response.status}，請檢查表單端點設定。`,
+        `Email 通知服務（${isWeb3Forms ? "Email 通知服務" : "Email 通知服務"}）回傳錯誤狀態 ${response.status}，請檢查表單端點設定。`,
       );
     }
 
     return {
       mode: "live",
-      providerLabel: isWeb3Forms ? "Web3Forms" : "Formspree",
+      providerLabel: isWeb3Forms ? "Email 通知服務" : "Email 通知服務",
       recipientEmail,
       subject,
       bodyText,
@@ -80,7 +80,7 @@ export async function sendEmailFeedback(
 
   return {
     mode: "mock",
-    providerLabel: "Mock 模擬 Email（可於後台串接 Formspree / Web3Forms）",
+    providerLabel: "Email 通知（尚未設定接收網址）",
     recipientEmail,
     subject,
     bodyText,

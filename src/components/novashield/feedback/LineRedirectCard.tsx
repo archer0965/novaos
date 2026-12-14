@@ -68,11 +68,11 @@ export function LineRedirectCard({
           <ExternalLink className="h-4 w-4" />
         </a>
 
-        {/* Generated Deep Link Inspector for easy testing & verification */}
+        {/* Generated 一鍵連結 Inspector for easy testing & verification */}
         <div className="mt-4 w-full space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-left">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold text-slate-600">
-              產出的 LINE Deep Link
+              產出的 LINE 一鍵連結
             </span>
             <button
               type="button"

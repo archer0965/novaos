@@ -386,7 +386,7 @@ export const PRICING_CONFIG = {
         "帳號內建訂閱中控（不含其他模組授權）",
         "NovaStore 訂單額度每月 100 筆",
         "依資格套用早鳥／一般／特約折扣",
-        "推薦碼首月現折 $50",
+        "推薦碼首月現折 NT$50",
       ],
       prices: {
         monthly: { total: 299, avgMonthly: 299 },
@@ -422,7 +422,7 @@ export const PRICING_CONFIG = {
         "含訂閱中控（NovaOS 會員中心）",
         "訂閱管家＝永久免費個人工具（≠ 訂閱中控，不佔方案價）",
         "依資格套用早鳥／一般／特約折扣",
-        "推薦碼首月現折 $50",
+        "推薦碼首月現折 NT$50",
       ],
       prices: {
         monthly: { total: 499, avgMonthly: 499 },
@@ -499,7 +499,7 @@ export const CHECKOUT_PLAN_CATALOG: Record<CheckoutPlanKey, CheckoutPlanMeta> = 
     monthlyPrice: 399,
     features: [
       "任選 1 個模組（拓脈預約 或 NovaStore）",
-      "含 Nova商譽寶 PRO（原價 $199／月，組合只要 +$100）",
+      "含 Nova商譽寶 PRO（原價 NT$199／月，組合只要 +NT$100）",
       "Google Maps 好評引導 ＋ LINE 客訴私訊攔截",
       "帳號內建訂閱中控・依資格套用早鳥／一般／特約折扣",
     ],
@@ -653,7 +653,7 @@ export function formatDiscountFold(multiplier: number): string {
 }
 
 /**
- * Final payable = base × tier rate − referral $50 − credit.
+ * Final payable = base × tier rate − referral NT$50 − credit.
  * Prefer passing `pricingTier` explicitly; otherwise falls back to VIP/general.
  */
 export function getCheckoutAmount(

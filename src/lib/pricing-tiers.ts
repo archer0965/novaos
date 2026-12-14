@@ -1,6 +1,6 @@
 /**
  * NovaOS tiered subscription pricing (single source of truth).
- * Final amount = base(cycle) × tierRate − referral $50 (if any).
+ * Final amount = base(cycle) × tierRate − referral NT$50 (if any).
  * Prefer explicit tier totals so UI matches product sheet.
  */
 

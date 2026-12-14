@@ -181,7 +181,7 @@ export async function upsertNovaShieldShopSettingsForUser(
       };
     } else if (ownedList.length >= 1) {
       throw new NovaShieldForbiddenError(
-        "免費版僅能管理單一門市，請升級專業版 ($199/月) 解鎖多門市管理與客訴處理紀錄系統。",
+        "免費版僅能管理單一門市，請升級專業版 (NT$199/月) 解鎖多門市管理與客訴處理紀錄系統。",
       );
     }
   }

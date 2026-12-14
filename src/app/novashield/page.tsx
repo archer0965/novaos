@@ -22,7 +22,7 @@ import { PRODUCTION_URL } from "@/lib/site";
 const OG_IMAGE_URL = "/og-novashield.png?v=20261127";
 const PAGE_TITLE = "Nova商譽寶（NovaShield）｜門市 5 星商譽的第一道防線";
 const PAGE_DESC =
-  "讓滿意好評順暢引導至 Google Maps，讓負評客訴在 LINE 私訊溫柔解決。內建顧客回饋數據儀表板、自訂 QR Code 立牌與 AI 客訴回覆大師，免費版 $0 立即體驗。";
+  "讓滿意好評順暢引導至 Google Maps，讓負評客訴在 LINE 私訊溫柔解決。內建顧客回饋數據儀表板、自訂 QR Code 立牌與 AI 客訴回覆大師，免費版 NT$0 立即體驗。";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -91,14 +91,14 @@ const DEMO_LINKS = [
   },
   {
     href: "/novashield/feedback/shop123",
-    badge: "免費版 C 端體驗",
+    badge: "免費版 顧客端體驗",
     badgeClass: "bg-slate-200 text-slate-700",
     title: "山木日和咖啡廳・大安店",
     detail: "單一總體星等 × Email 客訴通知（升級後解鎖多維度與 LINE）",
   },
   {
     href: "/novashield/feedback/shop-free",
-    badge: "免費版 C 端體驗",
+    badge: "免費版 顧客端體驗",
     badgeClass: "bg-slate-200 text-slate-700",
     title: "暖暖手作早餐店",
     detail: "單一總體星等 × Email 客訴通知（無 LINE 跳轉）",
@@ -138,7 +138,7 @@ export default function NovaShieldHomePage() {
                   href="/novashield/admin"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F172A] px-7 py-4 text-sm font-extrabold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.99] sm:w-auto sm:text-base"
                 >
-                  <span>免費體驗 ($0)</span>
+                  <span className="text-base font-extrabold">14 天免費試用，立即開始</span>
                   <ArrowRight className="h-4 w-4 text-[#F59E0B]" />
                 </Link>
 
@@ -147,7 +147,7 @@ export default function NovaShieldHomePage() {
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#F59E0B] bg-white px-7 py-4 text-sm font-extrabold text-[#0F172A] shadow-sm transition hover:bg-amber-50 active:scale-[0.99] sm:w-auto sm:text-base"
                 >
                   <Crown className="h-4 w-4 text-[#F59E0B]" />
-                  <span>升級專業版 ($199/月)</span>
+                  <span>升級專業版 (NT$199/月)</span>
                 </Link>
               </div>
 
@@ -158,7 +158,7 @@ export default function NovaShieldHomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <MessageSquare className="h-4 w-4 text-[#06C755]" />
-                  原生 LINE Deep Link 零推播費
+                  原生 LINE 一鍵連結 零推播費
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
@@ -224,7 +224,7 @@ export default function NovaShieldHomePage() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h3 className="text-base font-extrabold text-[#0F172A]">
-                    立即試玩示範門市（C 端顧客視角）
+                    立即試玩示範門市（顧客視角）
                   </h3>
                   <p className="text-xs text-slate-500 sm:text-sm">
                     點擊下方示範門市，親身體驗免費版 Email 表單與專業版 LINE 即時私訊跳轉差異
@@ -234,7 +234,7 @@ export default function NovaShieldHomePage() {
                   href="/novashield/admin"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-800 sm:text-sm"
                 >
-                  <span>或前往 B 端後台自訂門市</span>
+                  <span>或前往 店家端後台自訂門市</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

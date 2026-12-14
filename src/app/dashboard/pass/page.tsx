@@ -141,7 +141,7 @@ export default async function PassPage({
           plan: bundleIncluded ? "pro" : "independent",
           label: bundleIncluded
             ? "已開通 PRO（含於組合／全家桶）"
-            : "獨立訂閱（免費版 $0／專業版 $199 或組合方案）",
+            : "獨立訂閱（免費版 NT$0／專業版 NT$199 或組合方案）",
           expiresAt: bundleIncluded ? typedProfile.expires_at : null,
           trialEndsAt: null,
         },
@@ -236,7 +236,7 @@ export default async function PassPage({
         <h2 className="font-display text-lg font-semibold">同業推薦碼</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           好友首次付費現折 NT$50；你每成功推薦 1 家付費可獲得 NT$100
-          扣抵（單次續費上限 $100）。
+          扣抵（單次續費上限 NT$100）。
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <code className="rounded-xl bg-secondary px-4 py-2 text-lg font-semibold tracking-wider">

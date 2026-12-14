@@ -56,7 +56,7 @@ export function OrderAmountBreakdown({
       ) : null}
       <div className="flex justify-between gap-3">
         <span className="text-muted-foreground">運費</span>
-        <span>{shipping > 0 ? formatTWD(shipping) : "免運 $0"}</span>
+        <span>{shipping > 0 ? formatTWD(shipping) : "免運 NT$0"}</span>
       </div>
       <div className="flex justify-between gap-3 border-t border-border/60 pt-0.5 font-semibold text-foreground">
         <span>總計</span>

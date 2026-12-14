@@ -7,12 +7,12 @@ import { ArrowRight, Check, Crown, Lock, Sparkles, Zap } from "lucide-react";
 const FREE_ITEMS = [
   "單一總體星等評分 (1-5 星)",
   "Google Maps 好評引導",
-  "客訴表單 Email 通知 (Web3Forms/Formspree)",
+  "客訴表單 Email 通知 (Email 通知服務/Email 通知服務)",
   "預設主題樣式",
 ];
 
 const FREE_LOCKED_ITEMS = [
-  "LINE 官方帳號 Deep Link 私訊引導（專業版解鎖）",
+  "LINE 官方帳號 一鍵私訊引導（專業版解鎖）",
   "多維度自訂評分與品牌 Logo／主題色（專業版解鎖）",
 ];
 
@@ -23,7 +23,7 @@ const PRO_ITEMS = [
     bold: true,
   },
   {
-    text: "LINE 官方帳號 Deep Link 即時私訊引導（一鍵喚起 LINE 對話）",
+    text: "LINE 官方帳號 一鍵連結 即時私訊引導（一鍵喚起 LINE 對話）",
     bold: true,
   },
   { text: "自訂品牌 Logo 上傳與主題色設定", bold: false },
@@ -71,7 +71,7 @@ export function LandingPricing() {
           >
             <span>年繳方案</span>
             <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-white">
-              省 $398
+              省 NT$398
             </span>
           </button>
         </div>
@@ -100,7 +100,7 @@ export function LandingPricing() {
 
             <div className="mt-6 flex items-baseline gap-1.5 border-b border-slate-100 pb-6">
               <span className="text-4xl font-black tracking-tight text-[#0F172A]">
-                $0
+                NT$0
               </span>
               <span className="text-sm font-semibold text-slate-500">
                 / 永久免費
@@ -170,7 +170,7 @@ export function LandingPricing() {
             <div className="mt-6 border-b border-white/10 pb-6">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-4xl font-black tracking-tight text-white">
-                  {billing === "monthly" ? "$199" : "$1,990"}
+                  {billing === "monthly" ? "NT$199" : "NT$1,990"}
                 </span>
                 <span className="text-sm font-semibold text-slate-300">
                   {billing === "monthly" ? "/ 月" : "/ 年"}
@@ -178,8 +178,8 @@ export function LandingPricing() {
               </div>
               <p className="mt-1 text-xs text-amber-300">
                 {billing === "monthly"
-                  ? "或選擇年繳 $1,990 / 年（平均每月只要 $166）"
-                  : "原價 $2,388 / 年，年繳現省 $398（相當於買 10 送 2）"}
+                  ? "或選擇年繳 NT$1,990 / 年（平均每月只要 NT$166）"
+                  : "原價 NT$2,388 / 年，年繳現省 NT$398（相當於買 10 送 2）"}
               </p>
             </div>
 

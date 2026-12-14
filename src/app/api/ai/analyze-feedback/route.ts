@@ -49,7 +49,7 @@ interface AnalyzeRequestBody {
   shopId?: unknown;
   shopName?: unknown;
   /**
-   * Optional client quota state for local/simulated $49 top-up sync.
+   * Optional client quota state for local/simulated NT$49 top-up sync.
    * TODO (NovaOS ECPay ledger): once real top-up checkout is enabled,
    * read topupRemaining exclusively from the verified server database ledger.
    */
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
           monthKey: dbQuota.monthKey,
           // Never allow client to lower server-recorded monthly usage
           monthlyUsed: Math.max(dbQuota.monthlyUsed, clientQuota.monthlyUsed),
-          // Allow simulated $49 top-up credits until real ECPay top-up ledger is wired
+          // Allow simulated NT$49 top-up credits until real ECPay top-up ledger is wired
           topupRemaining: Math.max(
             dbQuota.topupRemaining,
             clientQuota.topupRemaining,
@@ -180,7 +180,7 @@ export async function POST(request: Request) {
           quota: preCheck,
           quotaState: mergedQuota,
           error:
-            "本月與加購 AI 分析次數已用完，請購買「$49 加購 30 次」或升級專業版。",
+            "本月與加購 AI 分析次數已用完，請購買「NT$49 加購 30 次」或升級專業版。",
         },
         { status: 403 },
       );

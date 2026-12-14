@@ -240,7 +240,7 @@ export function ShopSettingsForm({
                 客訴 Email 通知設定（免費版內建）
               </h2>
               <p className="text-xs text-slate-500">
-                免費版顧客給予 1–3 星時，表單內容將透過 Email（Web3Forms / Formspree）寄送至店家信箱
+                免費版顧客給予 1–3 星時，表單內容將透過 Email（Email 通知服務 / Email 通知服務）寄送至店家信箱
               </p>
             </div>
           </div>
@@ -280,7 +280,7 @@ export function ShopSettingsForm({
               htmlFor="email-endpoint"
               className="mb-1.5 block text-sm font-semibold text-slate-800"
             >
-              Formspree / Web3Forms Endpoint{" "}
+              Email 表單接收網址{" "}
               <span className="text-xs font-normal text-slate-400">(選填)</span>
             </label>
             <input
@@ -728,7 +728,7 @@ export function ShopSettingsForm({
                 ≤ {(isPro ? config.thresholdStar : 4) - 1} 星：
               </span>
               {isPro
-                ? "導向私下意見表單，一鍵帶入 LINE Deep Link 私訊店長"
+                ? "導向私下意見表單，一鍵帶入 LINE 一鍵私訊店長"
                 : "導向客訴表單，發送 Email 通知至店家信箱"}
             </div>
           </div>

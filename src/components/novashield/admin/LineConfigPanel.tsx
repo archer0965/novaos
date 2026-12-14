@@ -84,7 +84,7 @@ export function LineConfigPanel({
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              LINE 官方帳號 Deep Link 私訊引導
+              LINE 官方帳號 一鍵私訊引導
             </h2>
             <p className="text-xs text-slate-500">
               {isPro
@@ -175,7 +175,7 @@ export function LineConfigPanel({
           )}
         </div>
 
-        {/* Live LINE Prefilled Message & Deep Link Preview */}
+        {/* Live LINE Prefilled Message & 一鍵連結 Preview */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#8CABD9]/25">
           <div className="flex items-center justify-between bg-[#06C755] px-4 py-2 text-xs font-bold text-white">
             <span className="inline-flex items-center gap-1.5">
@@ -183,7 +183,7 @@ export function LineConfigPanel({
               LINE 預填私訊預覽（{sampleDeepLink.lineOfficialId}）
             </span>
             <span className="font-mono text-[10px] opacity-90">
-              LINE oaMessage Deep Link
+              LINE oaMessage 一鍵連結
             </span>
           </div>
           <div className="space-y-3 p-3.5">

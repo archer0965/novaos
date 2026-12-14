@@ -266,7 +266,7 @@ export function AdminStatsPanel() {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              目前尚無付費訂閱，本月預估收入為 $0。
+              目前尚無付費訂閱，本月預估收入為 NT$0。
             </p>
           )}
         </>

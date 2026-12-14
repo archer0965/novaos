@@ -81,7 +81,7 @@ export function UsageCard({
           ) : null}
           {isAdmin ? (
             <p className="mt-1 text-xs text-muted-foreground">
-              管理者帳號：所有功能開通，對帳次數無上限
+              全功能方案：所有功能開通，對帳次數無上限
             </p>
           ) : null}
         </div>

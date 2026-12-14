@@ -40,7 +40,7 @@ export function SatellitePayClient({
       if (res.status === 409) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         if (!cancelled) {
-          setMessage(data.error || "此帳號無需付款。");
+          setMessage(data.error || "您的方案已包含全部功能，無需再升級。");
         }
         return;
       }

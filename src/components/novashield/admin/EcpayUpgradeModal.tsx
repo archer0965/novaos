@@ -27,7 +27,7 @@ interface EcpayUpgradeModalProps {
 }
 
 const PRO_BENEFITS = [
-  "LINE 官方帳號 Deep Link 私訊引導（1–3 星一鍵喚起 LINE 對話）",
+  "LINE 官方帳號 一鍵私訊引導（1–3 星一鍵喚起 LINE 對話）",
   "多維度自訂評分項目（餐點品質、服務態度、環境衛生自由增減）",
   "自訂品牌 Logo 上傳與品牌主題色客製化",
   "彈性調整分流星等門檻（3 / 4 / 5 星）",
@@ -168,7 +168,7 @@ export function EcpayUpgradeModal({
             </span>
           </div>
 
-          {/* Cycle Selector (Fixed Immutable Pricing: $199/mo or $1,990/yr) */}
+          {/* Cycle Selector (Fixed Immutable Pricing: NT$199/mo or NT$1,990/yr) */}
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -181,7 +181,7 @@ export function EcpayUpgradeModal({
             >
               <p className="text-xs font-bold text-slate-500">月繳方案</p>
               <p className="mt-1 text-2xl font-black text-[#0F172A]">
-                $199{" "}
+                NT$199{" "}
                 <span className="text-xs font-semibold text-slate-500">/ 月</span>
               </p>
               <p className="mt-1 text-[11px] text-slate-500">開通 30 天專業版</p>
@@ -197,15 +197,15 @@ export function EcpayUpgradeModal({
               }`}
             >
               <span className="absolute -top-2.5 right-3 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                現省 $398
+                現省 NT$398
               </span>
               <p className="text-xs font-bold text-slate-500">年繳方案</p>
               <p className="mt-1 text-2xl font-black text-[#0F172A]">
-                $1,990{" "}
+                NT$1,990{" "}
                 <span className="text-xs font-semibold text-slate-500">/ 年</span>
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
-                開通 365 天（平均 $166/月）
+                開通 365 天（平均 NT$166/月）
               </p>
             </button>
           </div>

@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (isAdminEmail(user.email)) {
       return NextResponse.json(
         {
-          error: "管理者帳號已全功能開通，無需付款。",
+          error: "您的方案已包含全部功能。",
           code: "ADMIN_UNLOCKED",
         },
         { status: 409 }

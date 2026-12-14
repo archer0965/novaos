@@ -218,7 +218,7 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
     trial_days: 0,
     usage_limits: {},
     feature_list: [
-      "LINE 官方帳號 Deep Link 私訊引導",
+      "LINE 官方帳號 一鍵私訊引導",
       "多維度自訂評分",
       "品牌 Logo 與主題色",
       "自訂分流星等門檻",

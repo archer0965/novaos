@@ -6,11 +6,11 @@ export const AI_MONTHLY_LIMITS: Record<PlanTier, number> = {
   PRO: 20,
 };
 
-/** One-time top-up pack ($49 / 30 uses; never resets monthly). */
+/** One-time top-up pack (NT$49 / 30 uses; never resets monthly). */
 export const AI_TOPUP_PACK = {
   priceTwd: 49,
   credits: 30,
-  label: "$49 加購 30 次",
+  label: "NT$49 加購 30 次",
 } as const;
 
 export interface AiQuotaState {
@@ -106,7 +106,7 @@ export function computeAiQuotaSnapshot(
 /**
  * Deducts 1 AI analysis credit strictly in priority order:
  * 1) Current month's plan quota (FREE: 5/mo, PRO: 20/mo)
- * 2) Persistent one-time top-up pack credits ($49 / 30 uses)
+ * 2) Persistent one-time top-up pack credits (NT$49 / 30 uses)
  */
 export function consumeOneAiCredit(
   plan: PlanTier,
@@ -159,7 +159,7 @@ export function consumeOneAiCredit(
 }
 
 /**
- * Applies a $49 / +30 AI analysis top-up pack.
+ * Applies a NT$49 / +30 AI analysis top-up pack.
  * TODO (NovaOS ECPay integration): replace simulated orderId with verified
  * ECPay MerchantTradeNo after callback confirmation.
  */

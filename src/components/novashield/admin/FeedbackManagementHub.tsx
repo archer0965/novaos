@@ -194,7 +194,7 @@ export function FeedbackManagementHub({
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-900">
-                  升級專業版 ($199/月) 解鎖多門市管理與客訴處理紀錄系統
+                  升級專業版 (NT$199/月) 解鎖多門市管理與客訴處理紀錄系統
                 </p>
                 <p className="mt-0.5 text-xs text-slate-600">
                   免費版僅透過 Email 收取客訴通知；升級專業版即可追蹤「未處理 → 處理中 → 已解決」進度與完整店長內部處理歷程。
@@ -470,7 +470,7 @@ export function FeedbackManagementHub({
                   maxLength={500}
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="例如：「已於 11/27 LINE 私訊退款 $100，顧客表示滿意」或「已對當班員工進行 SOP 檢討」..."
+                  placeholder="例如：「已於 11/27 LINE 私訊退款 NT$100，顧客表示滿意」或「已對當班員工進行 SOP 檢討」..."
                   className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                 />
                 <div className="flex justify-end">

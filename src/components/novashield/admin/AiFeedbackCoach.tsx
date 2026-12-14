@@ -156,7 +156,7 @@ export function AiFeedbackCoach({
   }, [initialText]);
 
   /**
-   * Simulates purchasing the $49 / +30 AI analysis top-up pack.
+   * Simulates purchasing the NT$49 / +30 AI analysis top-up pack.
    * TODO (NovaOS 拓新雲端金流整合):
    * Replace this local simulation with POST /api/novashield/checkout (item: ai_topup_30, amount: 49)
    * and credit topupRemaining from the verified ECPay callback / NovaOS account billing ledger.
@@ -183,7 +183,7 @@ export function AiFeedbackCoach({
 
     if (isOutOfQuota) {
       setErrorMessage(
-        "本月與加購 AI 分析次數已用完，請購買「$49 加購 30 次」或升級專業版。",
+        "本月與加購 AI 分析次數已用完，請購買「NT$49 加購 30 次」或升級專業版。",
       );
       return;
     }
@@ -215,7 +215,7 @@ export function AiFeedbackCoach({
         setErrorMessage(
           data.error ||
             (response.status === 403
-              ? "本月與加購 AI 分析次數已用完，請購買「$49 加購 30 次」或升級專業版。"
+              ? "本月與加購 AI 分析次數已用完，請購買「NT$49 加購 30 次」或升級專業版。"
               : "AI 分析失敗，請稍後再試。"),
         );
         return;
@@ -287,7 +287,7 @@ export function AiFeedbackCoach({
           </span>
         </div>
 
-        {/* Quota Status Bar + $49 Top-Up Pack Button */}
+        {/* Quota Status Bar + NT$49 Top-Up Pack Button */}
         <div className="mb-5 rounded-2xl border border-slate-200/80 bg-[#FAF8F5] p-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -331,7 +331,7 @@ export function AiFeedbackCoach({
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-amber-600 active:scale-[0.99]"
               >
                 <PlusCircle className="h-4 w-4" />
-                <span>購買 $49 加購包（+30 次）</span>
+                <span>購買 NT$49 加購包（+30 次）</span>
               </button>
 
               {!isPro && (
@@ -374,7 +374,7 @@ export function AiFeedbackCoach({
               </div>
               <div>
                 <p className="text-sm font-bold text-rose-900">
-                  本月與加購 AI 分析次數已用完，請購買「$49 加購 30 次」或升級專業版。
+                  本月與加購 AI 分析次數已用完，請購買「NT$49 加購 30 次」或升級專業版。
                 </p>
                 <p className="mt-0.5 text-xs text-rose-700">
                   加購包單次只需 NT$49 即可獲得 30 次額度且不會每月歸零；升級專業版每月享 20 次額度並解鎖 LINE 私訊引導。
@@ -388,7 +388,7 @@ export function AiFeedbackCoach({
                 onClick={handleSimulateTopupPack}
                 className="rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-amber-600"
               >
-                購買 $49 加購 30 次
+                購買 NT$49 加購 30 次
               </button>
               {!isPro && (
                 <button

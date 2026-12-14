@@ -210,7 +210,7 @@ export function MultiStoreManager({
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-900">
-                  升級專業版 ($199/月) 解鎖多門市管理與客訴處理紀錄系統
+                  升級專業版 (NT$199/月) 解鎖多門市管理與客訴處理紀錄系統
                 </p>
                 <p className="mt-0.5 text-xs text-slate-600">
                   免費版僅能管理單一門市；升級專業版後可於同一主帳號下新增分店、獨立綁定各店 Google 評論與 LINE 官方帳號，並檢視跨店績效排行。

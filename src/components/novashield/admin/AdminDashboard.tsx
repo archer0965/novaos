@@ -218,7 +218,7 @@ export function AdminDashboard({
       openUpgradeModal("monthly");
       return {
         ok: false,
-        errorMessage: "升級專業版 ($199/月) 解鎖多門市管理與客訴處理紀錄系統",
+        errorMessage: "升級專業版 (NT$199/月) 解鎖多門市管理與客訴處理紀錄系統",
       };
     }
     const base = createFallbackShopConfig(payload.shopId);
@@ -351,7 +351,7 @@ export function AdminDashboard({
                 ) : (
                   <>
                     <Zap className="h-3 w-3" />
-                    免費版 FREE ($0)
+                    免費版 FREE (NT$0)
                   </>
                 )}
               </span>
@@ -376,7 +376,7 @@ export function AdminDashboard({
               <p className="mt-1 text-xs text-slate-500 sm:text-sm">
                 {config.subscriptionExpired
                   ? "您的專業版已到期並自動切回免費版；透過綠界續費後即可重新開啟全部付費功能。"
-                  : "目前為免費版（限單一門市），升級專業版 ($199/月) 解鎖多門市管理、客訴處理紀錄系統與 LINE 私訊引導。"}
+                  : "目前為免費版（限單一門市），升級專業版 (NT$199/月) 解鎖多門市管理、客訴處理紀錄系統與 LINE 私訊引導。"}
               </p>
             )}
           </div>
@@ -388,7 +388,7 @@ export function AdminDashboard({
           >
             <CreditCard className="h-4 w-4 text-[#F59E0B]" />
             <span>
-              {isPro ? "綠界續費專業版" : "付費升級專業版 ($199/月)"}
+              {isPro ? "綠界續費專業版" : "付費升級專業版 (NT$199/月)"}
             </span>
           </button>
         </div>
@@ -439,7 +439,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => openUpgradeModal("monthly")}
-                title="升級專業版 ($199/月) 解鎖多門市管理與客訴處理紀錄系統"
+                title="升級專業版 (NT$199/月) 解鎖多門市管理與客訴處理紀錄系統"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100"
               >
                 <Lock className="h-3.5 w-3.5" />

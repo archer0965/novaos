@@ -112,9 +112,9 @@ export function PricingMatrix() {
               </tr>
               <tr className="border-t border-white/10">
                 <td className="px-4 py-3 text-slate-400">Nova商譽寶 PRO</td>
-                <td className="px-4 py-3 text-slate-500">另購 $199/月</td>
+                <td className="px-4 py-3 text-slate-500">另購 NT$199/月</td>
                 <td className="px-4 py-3 font-semibold text-amber-200">✓ 內含 PRO</td>
-                <td className="px-4 py-3 text-slate-500">另購 $199/月</td>
+                <td className="px-4 py-3 text-slate-500">另購 NT$199/月</td>
                 <td className="px-4 py-3 font-semibold text-cyan-200">✓ 內含 PRO</td>
                 <td className="px-4 py-3 text-slate-500">—</td>
               </tr>
@@ -170,7 +170,7 @@ export function PricingMatrix() {
             旗艦全家桶系列（NT$399／NT$499／NT$599）
           </p>
           <p className="mt-1 text-xs text-cyan-100/80">
-            依門市需求自由搭配：單模組＋Nova商譽寶 PRO（$399/月）、拓脈＋NovaStore（$499/月），或三合一全家桶 拓脈＋NovaStore＋Nova商譽寶 PRO（$599/月）。
+            依門市需求自由搭配：單模組＋Nova商譽寶 PRO（NT$399/月）、拓脈＋NovaStore（NT$499/月），或三合一全家桶 拓脈＋NovaStore＋Nova商譽寶 PRO（NT$599/月）。
           </p>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2">
             {[

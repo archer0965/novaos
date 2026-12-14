@@ -174,7 +174,7 @@ export function AnalyticsDashboard({
           </div>
           <p className="mt-2 text-[11px] font-medium text-slate-500">
             {isPro
-              ? "已啟用 LINE Deep Link 私訊即時化解"
+              ? "已啟用 LINE 一鍵私訊即時化解"
               : "免費版目前採 Email 客訴表單通知"}
           </p>
         </div>

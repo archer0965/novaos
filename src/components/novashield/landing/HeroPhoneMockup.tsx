@@ -169,7 +169,7 @@ export function HeroPhoneMockup() {
                   <span>LINE 私訊店長 (@shop123)</span>
                 </div>
                 <span className="rounded bg-white/20 px-1.5 py-0.5 font-mono text-[9px]">
-                  Deep Link
+                  一鍵連結
                 </span>
               </div>
 

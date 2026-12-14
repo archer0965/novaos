@@ -324,7 +324,7 @@ export function PlanUpgrade({
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label>單模組方案選擇（適用 $299 基礎版與 $399 單模組＋商譽寶）</Label>
+          <Label>單模組方案選擇（適用 NT$299 基礎版與 NT$399 單模組＋商譽寶）</Label>
           <div className="flex flex-wrap gap-1.5">
             {MODULE_PICK.map((id) => {
               const mod = NOVA_MODULES[id];

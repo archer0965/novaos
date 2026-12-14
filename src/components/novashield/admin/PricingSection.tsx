@@ -13,7 +13,7 @@ interface PricingSectionProps {
 
 const FREE_INCLUDED = [
   "單一總體星等評分（預設 4 星以上跳轉 Google 商家）",
-  "1–3 星客訴表單發送 Email 通知（支援 Web3Forms / Formspree）",
+  "1–3 星客訴表單發送 Email 通知",
   "專屬門市評分網址與 QR Code 圖片下載",
   "頁底合規連結「點此直接前往 Google Maps 發表公開評論」",
 ];
@@ -26,7 +26,7 @@ const FREE_EXCLUDED = [
 const PRO_FEATURES = [
   "解鎖客訴管理中心（未處理／處理中／已解決狀態與店長處理備忘歷程）",
   "解鎖多門市管理系統（單一主帳號管理多家分店與跨店績效比較表）",
-  "解鎖 LINE 官方帳號 Deep Link 私訊引導（3 星以下一鍵開啟 LINE 對話）",
+  "解鎖 LINE 官方帳號 一鍵私訊引導（3 星以下一鍵開啟 LINE 對話）",
   "解鎖多維度自訂評分、自訂 Logo／主題色與每月 20 次 AI 客訴分析",
   "到期前 3 天自動寄送 Email 繳費提醒，透過綠界 ECPay 安全續費",
 ];
@@ -82,7 +82,7 @@ export function PricingSection({
           >
             <span>年繳方案</span>
             <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-              省 $398
+              省 NT$398
             </span>
           </button>
         </div>
@@ -114,7 +114,7 @@ export function PricingSection({
 
             <div className="mt-4 flex items-baseline gap-1">
               <span className="text-3xl font-extrabold tracking-tight text-slate-900">
-                $0
+                NT$0
               </span>
               <span className="text-sm font-medium text-slate-500">
                 / 月（永久免費）
@@ -189,19 +189,19 @@ export function PricingSection({
               {billing === "monthly" ? (
                 <>
                   <span className="text-3xl font-extrabold tracking-tight text-slate-900">
-                    $199
+                    NT$199
                   </span>
                   <span className="text-sm font-medium text-slate-500">
-                    / 月（或年繳 $1,990/年）
+                    / 月（或年繳 NT$1,990/年）
                   </span>
                 </>
               ) : (
                 <>
                   <span className="text-3xl font-extrabold tracking-tight text-slate-900">
-                    $1,990
+                    NT$1,990
                   </span>
                   <span className="text-sm font-medium text-slate-500">
-                    / 年（平均 $166/月）
+                    / 年（平均 NT$166/月）
                   </span>
                 </>
               )}
@@ -233,8 +233,8 @@ export function PricingSection({
                 <CreditCard className="h-4 w-4 text-[#F59E0B]" />
                 <span>
                   {activePlan === "PRO"
-                    ? `透過綠界提前續費（${billing === "yearly" ? "$1,990/年" : "$199/月"}）`
-                    : `透過綠界付費升級（${billing === "yearly" ? "$1,990/年" : "$199/月"}）`}
+                    ? `透過綠界提前續費（${billing === "yearly" ? "NT$1,990/年" : "NT$199/月"}）`
+                    : `透過綠界付費升級（${billing === "yearly" ? "NT$1,990/年" : "NT$199/月"}）`}
                 </span>
               </button>
             ) : (

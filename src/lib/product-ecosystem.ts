@@ -74,7 +74,7 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
       "4–5 星滿意顧客一鍵導流 Google Maps 留下好評",
       "1–3 星負評一鍵喚起 LINE 官方帳號私訊店長處理（專業版）",
       "多維度自訂評分、品牌 Logo／主題色客製與到期前 3 天續費提醒",
-      "免費版 $0／專業版 NT$199 月繳或 NT$1,990 年繳（綠界 ECPay 收款）",
+      "免費版 NT$0／專業版 NT$199 月繳或 NT$1,990 年繳（綠界 ECPay 收款）",
     ],
     advantage: "兼顧台灣《公平交易法》與 Google 評論合規，把客訴留在離店前溫柔化解",
     ctaLabel: "進入 Nova商譽寶",
@@ -183,11 +183,11 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
 export const WHY_CHOOSE_US = [
   {
     title: "資料安全優先",
-    body: "身分驗證與資料列層級權限（RLS）分開設計，賣家只看得到自己的營運資料。",
+    body: "身分驗證與資料列層級權限（存取控制）分開設計，賣家只看得到自己的營運資料。",
   },
   {
     title: "極速穩定交付",
-    body: "Edge 部署與精簡前端負載，讓預約頁、賣場與後台在尖峰仍保持流暢。",
+    body: "快速載入設計，讓預約頁、賣場與後台在尖峰仍保持流暢。",
   },
   {
     title: "自動化整合能力",
