@@ -180,25 +180,6 @@ export const PRODUCT_ECOSYSTEM: ProductCard[] = [
     badge: "NovaOS 旗下",
     accent: "sky",
   },
-  {
-    id: "dimension",
-    name: "拓維空間",
-    nameEn: "NovaDimension",
-    tagline: "上傳房間照片，AI 擬真改造動線、採光與風格",
-    audience: "屋主、室內設計師、房仲與想先看改造效果的人",
-    highlights: [
-      "AI 房間改造預覽，先看效果再決定",
-      "Credit 計費：用多少付多少，也可選月繳方案",
-      "登入後可先體驗 1 次擬真預覽",
-    ],
-    advantage:
-      "把想像中的房間變成可分享的擬真預覽；用同一個 NovaOS 帳號即可開通",
-    ctaLabel: "打開拓維空間",
-    href: "https://novadimension.vercel.app",
-    external: true,
-    badge: "獨立站",
-    accent: "cyan",
-  },
 ];
 
 export const WHY_CHOOSE_US = [

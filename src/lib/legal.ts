@@ -32,10 +32,6 @@ export const LEGAL_COVERED_SERVICES = [
     name: "學務寶",
     note: "補習班班務管理（用同一個 NovaOS 帳號即可開通）",
   },
-  {
-    name: "拓維空間",
-    note: "AI 房間改造預覽與 Credit 計費",
-  },
 ] as const;
 
 export type LegalDocId =
