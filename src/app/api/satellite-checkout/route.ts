@@ -45,7 +45,8 @@ export async function POST(request: Request) {
     if (!user) {
       const apiKey = process.env.NOVAOS_API_KEY?.trim();
       const auth = request.headers.get("authorization") ?? "";
-      if (apiKey && auth === `Bearer ${apiKey}`) {
+      const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      if (bearer && apiKey && bearer === apiKey) {
         const peek = await request.clone().json().catch(() => ({}));
         const email = String(peek.email ?? peek.userId ?? "").trim().toLowerCase();
         if (email.includes("@")) {
@@ -53,6 +54,10 @@ export async function POST(request: Request) {
           const { data: profile } = await admin.from("profiles").select("id,email").eq("email", email).maybeSingle();
           if (profile) user = { id: profile.id, email: profile.email } as unknown as typeof user;
         }
+      } else if (bearer) {
+        // Satellite already logged in: reuse the NovaOS access token, no second hub login.
+        const { data } = await supabase.auth.getUser(bearer);
+        if (data.user) user = data.user;
       }
     }
     if (!user) {
