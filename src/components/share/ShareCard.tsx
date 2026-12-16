@@ -90,7 +90,7 @@ export const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(
               </p>
             </div>
             <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-right">
-              <p className="text-[10px] text-slate-400">防偽浮點</p>
+              <p className="text-[10px] text-slate-400">防偽浮水印</p>
               <p className="font-mono text-xs text-cyan-200">{watermark}</p>
             </div>
           </div>
