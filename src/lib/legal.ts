@@ -26,11 +26,15 @@ export const LEGAL_COVERED_SERVICES = [
   },
   {
     name: "拓班 NovaShift",
-    note: "小店排班管理（獨立站；帳號／金流／LINE 接回拓新雲端）",
+    note: "小店排班管理（用同一個 NovaOS 帳號即可開通）",
   },
   {
     name: "學務寶",
-    note: "補習班班務管理（獨立站；帳號／金流／LINE 接回拓新雲端）",
+    note: "補習班班務管理（用同一個 NovaOS 帳號即可開通）",
+  },
+  {
+    name: "拓維空間",
+    note: "AI 房間改造預覽與 Credit 計費",
   },
 ] as const;
 

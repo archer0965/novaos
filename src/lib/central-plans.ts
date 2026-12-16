@@ -327,7 +327,7 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
   {
     product_id: "subkeeper",
     product_name: "訂閱管家",
-    product_url: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
+    product_url: "https://paycheck.com.de/subkeeper",
     plan_id: "free",
     plan_name: "免費",
     monthly_price: 0,
@@ -339,7 +339,7 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
     discount_rules: "無",
     product_status: "active",
     authority: "local-free",
-    notes: "正式網址 temporary-speedy-reef-cy4xhhu.vercel.app",
+    notes: "正式入口 paycheck.com.de/subkeeper；自訂子網域尚未綁定",
   },
   {
     product_id: "novashift",
@@ -441,9 +441,9 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
   },
 ];
 
-/** 已停止提供的產品（Nova AI Doc）與主站已隱藏的拓維空間不列入對外目錄。 */
+/** 已停止提供的產品（Nova AI Doc）不列入對外目錄。拓維空間列入產品矩陣。 */
 export const CENTRAL_PLANS: CentralPlanRow[] = ALL_CENTRAL_PLANS.filter(
-  (p) => p.product_id !== "docmate" && p.product_id !== "dimension"
+  (p) => p.product_id !== "docmate"
 );
 
 export function plansByAuthority(authority: CentralPlanRow["authority"]) {

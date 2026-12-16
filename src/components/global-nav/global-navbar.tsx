@@ -162,7 +162,7 @@ export function GlobalNavbar({
                             : item.id === "calcboom"
                               ? "CalcBoom 算爆它"
                               : item.id === "subkeeper"
-                                ? "開啟訂閱管家（獨立站）"
+                                ? "開啟訂閱管家"
                                 : isFreeModule(item.id as NovaModuleId)
                                   ? "帳號中心・免費"
                                   : locked

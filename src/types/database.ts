@@ -494,7 +494,7 @@ export const CHECKOUT_PLAN_CATALOG: Record<CheckoutPlanKey, CheckoutPlanMeta> = 
     includesNovaShield: true,
     isBundle: false,
     name: "單模組＋Nova商譽寶",
-    shortName: "基礎＋商譽寶",
+    shortName: "單模組＋商譽寶 PRO",
     blurb: "拓脈預約或 NovaStore ＋ Nova商譽寶 PRO",
     monthlyPrice: 399,
     features: [

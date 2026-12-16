@@ -63,10 +63,7 @@ export function PricingMatrix() {
                 <th className="px-4 py-3 font-medium">項目</th>
                 <th className="px-4 py-3 font-medium">基礎版</th>
                 <th className="px-4 py-3 font-medium text-amber-200">
-                  基礎＋商譽寶
-                  <span className="mt-0.5 block text-[11px] font-normal text-amber-200/80">
-                    單模組＋商譽寶 PRO
-                  </span>
+                  單模組＋商譽寶 PRO
                 </th>
                 <th className="px-4 py-3 font-medium text-sky-200">
                   雙模組旗艦
@@ -156,9 +153,7 @@ export function PricingMatrix() {
             不需付費方案、不佔全家桶名額。登入後資料雲端保存，可跨裝置同步。
           </p>
           <Link
-            href={SUBKEEPER_PRODUCT.siteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={SUBKEEPER_PRODUCT.publicHref}
             className="mt-2 inline-flex text-sm font-semibold text-emerald-200 underline-offset-4 hover:underline"
           >
             免費開啟{SUBKEEPER_PRODUCT.name} →

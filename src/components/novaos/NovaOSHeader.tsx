@@ -6,7 +6,6 @@ import { BrandLogo } from "@/components/brand-logo";
 import { GlobalNavbar } from "@/components/global-nav";
 import { CALCBOOM_BASE_PATH, CALCBOOM_PRODUCT } from "@/lib/calcboom/constants";
 import { resolveAuthNext } from "@/lib/trusted-returns";
-import { NOVA_MODULES } from "@/lib/novaos";
 import { SUBKEEPER_PRODUCT } from "@/lib/subkeeper";
 import { cn } from "@/lib/utils";
 
@@ -30,15 +29,9 @@ const APP_SWITCHER: {
   { id: "hub", href: "/", label: "NovaOS" },
   { id: "store", href: "https://novastore-omega.vercel.app", label: "NovaStore", external: true },
   {
-    id: "ai_doc",
-    href: NOVA_MODULES.ai_doc.href,
-    label: "Nova AI Doc",
-  },
-  {
     id: "subkeeper",
     href: SUBKEEPER_PRODUCT.siteUrl,
     label: "訂閱管家",
-    external: true,
   },
   { id: "calcboom", href: CALCBOOM_BASE_PATH, label: "算爆它" },
   { id: "novashield", href: "/novashield", label: "商譽寶" },
