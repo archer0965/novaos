@@ -441,9 +441,9 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
   },
 ];
 
-/** 已停止提供的產品（Nova AI Doc）不列入對外目錄。拓維空間列入產品矩陣。 */
+/** 已停止提供的產品（Nova AI Doc、拓維空間）不列入對外目錄。 */
 export const CENTRAL_PLANS: CentralPlanRow[] = ALL_CENTRAL_PLANS.filter(
-  (p) => p.product_id !== "docmate"
+  (p) => p.product_id !== "docmate" && p.product_id !== "dimension"
 );
 
 export function plansByAuthority(authority: CentralPlanRow["authority"]) {
