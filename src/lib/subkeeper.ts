@@ -4,18 +4,18 @@ export const SUBKEEPER_PRODUCT = {
   id: "subkeeper",
   name: "訂閱管家",
   nameEn: "Subscription Keeper",
-  /** Canonical product URL (standalone site). */
-  siteUrl: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
-  /** Marketing / product-matrix entry. */
-  publicHref: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
-  /** Optional hub-hosted workspace (auth experiments). */
+  /** Canonical product URL on the NovaOS hub (no random Vercel host in public CTAs). */
+  siteUrl: "/subkeeper",
+  /** Marketing / product-matrix entry — homepage intro until a custom subdomain is bound. */
+  publicHref: "/#subkeeper",
+  /** Hub-hosted workspace. */
   href: "/dashboard/subkeeper",
   /** Marketing / gate: unified NovaOS login then open product. */
   loginHref: "/login?next=%2Fdashboard%2Fsubkeeper",
   signupHref: "/signup?next=%2Fdashboard%2Fsubkeeper",
   tagline: "智慧訂閱管理 × 雲端助手｜集中管理訂閱、續訂提醒與每月費用彙整",
   hubUrl: "https://paycheck.com.de",
-  /** Alias of siteUrl (historical localStorage-era standalone). */
+  /** Historical standalone host; kept only for SSO return allowlists, never for public CTAs. */
   legacyUrl: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
   /** Exact key used by old SubKeeper web app. */
   legacyStorageKey: "subkeeper-subscriptions-v1",

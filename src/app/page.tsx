@@ -5,6 +5,7 @@ import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { PartnerPrograms } from "@/components/marketing/partner-programs";
 import { PricingMatrix } from "@/components/marketing/pricing-matrix";
 import { ProductMatrix } from "@/components/marketing/product-matrix";
+import { SubkeeperIntro } from "@/components/marketing/subkeeper-intro";
 import { WhyChooseUs } from "@/components/marketing/why-choose-us";
 import { PwaBootRedirect } from "@/components/pwa-boot-redirect";
 import { NOVA_BRAND } from "@/lib/novaos";
@@ -18,7 +19,7 @@ const jsonLd = {
   name: siteConfig.legalName,
   url: PRODUCTION_URL,
   description:
-    "專為新創與社群商家打造的智慧雲端工具矩陣。整合 NovaStore、拓脈預約、Nova商譽寶、訂閱管家、拓房帶看通、拓班 NovaShift 與學務寶。",
+    "專為新創與社群商家打造的智慧雲端工具矩陣。整合 NovaStore、拓脈預約、Nova商譽寶、訂閱管家、CalcBoom 算爆它、拓房帶看通、拓班 NovaShift、學務寶與拓維空間。",
   email: siteConfig.supportEmail,
   brand: {
     "@type": "Brand",
@@ -41,6 +42,7 @@ export default function BrandHomePage() {
         <BrandHero />
         <div className="relative bg-[#070b14]">
           <ProductMatrix />
+          <SubkeeperIntro />
           <PartnerPrograms />
           <PricingMatrix />
           <WhyChooseUs />

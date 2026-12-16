@@ -152,13 +152,7 @@ export function UserAccountMenu() {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem asChild>
-          <a
-            href={SUBKEEPER_PRODUCT.siteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            訂閱管家功能工作台
-          </a>
+          <Link href={SUBKEEPER_PRODUCT.href}>訂閱管家功能工作台</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/dashboard/settings">帳戶設定</Link>

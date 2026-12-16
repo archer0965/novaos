@@ -7,7 +7,7 @@ import { ArrowRight, Check, Crown, Lock, Sparkles, Zap } from "lucide-react";
 const FREE_ITEMS = [
   "單一總體星等評分 (1-5 星)",
   "Google Maps 好評引導",
-  "客訴表單 Email 通知 (Email 通知服務/Email 通知服務)",
+  "客訴表單以 Email 通知店家（免費版不含 LINE 通知）",
   "預設主題樣式",
 ];
 

@@ -122,7 +122,7 @@ export const MODULE_FEATURE_MENUS: Record<NovaModuleId, NavItem[]> = {
       emoji: "🔗",
     },
     {
-      href: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
+      href: "/dashboard/subkeeper",
       label: "訂閱管家",
       emoji: "📒",
     },

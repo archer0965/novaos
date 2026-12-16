@@ -240,7 +240,7 @@ export function ShopSettingsForm({
                 客訴 Email 通知設定（免費版內建）
               </h2>
               <p className="text-xs text-slate-500">
-                免費版顧客給予 1–3 星時，表單內容將透過 Email（Email 通知服務 / Email 通知服務）寄送至店家信箱
+                免費版顧客給予 1–3 星時，表單內容會以 Email 寄到店家信箱（不含 LINE 通知）
               </p>
             </div>
           </div>

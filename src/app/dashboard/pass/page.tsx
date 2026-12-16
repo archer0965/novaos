@@ -180,9 +180,7 @@ export default async function PassPage({
           </span>
           訂閱中控為帳號與付費中樞，不佔早鳥名額。個人訂閱開銷請用{" "}
           <a
-            href="https://temporary-speedy-reef-cy4xhhu.vercel.app"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/dashboard/subkeeper"
             className="font-medium text-emerald-800 underline-offset-2 hover:underline"
           >
             訂閱管家

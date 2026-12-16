@@ -48,7 +48,7 @@ export const NOVAOS_ECOSYSTEM_PRODUCTS = [
   {
     id: "subkeeper",
     name: "訂閱管家",
-    href: "https://temporary-speedy-reef-cy4xhhu.vercel.app",
+    href: `${NOVAOS_HUB_URL}/subkeeper`,
     role: "個人訂閱開銷（永久免費）",
   },
   {
