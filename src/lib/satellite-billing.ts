@@ -7,7 +7,8 @@ export type SatelliteProductId =
   | "novashift"
   | "xuewubao"
   | "tuofang"
-  | "novashield";
+  | "novashield"
+  | "agua";
 
 export type SatelliteSku = {
   product: SatelliteProductId;
@@ -23,6 +24,7 @@ export type SatelliteSku = {
 const TUOFANG_ORIGIN = "https://tuofang-tour.vercel.app";
 const NOVASHIFT_ORIGIN = "https://nova-shift-ten.vercel.app";
 const XUEWUBAO_ORIGIN = "https://xuewubao.vercel.app";
+const AGUA_ORIGIN = "https://agua-weld.vercel.app";
 
 const SKUS: Record<string, SatelliteSku> = {
   "novashift:basic": {
@@ -135,6 +137,16 @@ const SKUS: Record<string, SatelliteSku> = {
     tradeDesc: "Nova商譽寶專業版",
     clientBackUrl: "https://paycheck.com.de/novashield/admin?payment=pending",
   },
+  "agua:pro": {
+    product: "agua",
+    plan: "pro",
+    amount: 99,
+    months: 1,
+    label: "阿卦 Pro",
+    itemName: "阿卦 Pro 月繳",
+    tradeDesc: "阿卦命理訂閱",
+    clientBackUrl: `${AGUA_ORIGIN}/?paid=1&plan=pro`,
+  },
   "novashield:yearly": {
     product: "novashield",
     plan: "yearly",
@@ -152,6 +164,7 @@ export const SATELLITE_PRODUCTS: SatelliteProductId[] = [
   "xuewubao",
   "tuofang",
   "novashield",
+  "agua",
 ];
 
 export function isSatelliteProductId(
@@ -161,8 +174,17 @@ export function isSatelliteProductId(
     value === "novashift" ||
     value === "xuewubao" ||
     value === "tuofang" ||
-    value === "novashield"
+    value === "novashield" ||
+    value === "agua"
   );
+}
+
+export function satelliteOrderPrefix(product: SatelliteProductId): string {
+  if (product === "novashift") return "NS";
+  if (product === "xuewubao") return "XW";
+  if (product === "tuofang") return "TF";
+  if (product === "agua") return "AG";
+  return "NV";
 }
 
 export function resolveSatelliteSku(
@@ -190,5 +212,6 @@ export function parseSatellitePlanField(
 export function defaultPlanForProduct(product: SatelliteProductId): string {
   if (product === "novashield") return "monthly";
   if (product === "tuofang") return "pro_monthly";
+  if (product === "agua") return "pro";
   return "full";
 }

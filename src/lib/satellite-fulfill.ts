@@ -18,6 +18,10 @@ const XUEWUBAO_SITE_URL =
   process.env.NEXT_PUBLIC_XUEWUBAO_URL?.replace(/\/$/, "") ||
   "https://xuewubao.vercel.app";
 
+const AGUA_SITE_URL =
+  process.env.NEXT_PUBLIC_AGUA_URL?.replace(/\/$/, "") ||
+  "https://agua-weld.vercel.app";
+
 function fulfillSecret(): string {
   return (
     process.env.NOVAOS_FULFILL_SECRET?.trim() ||
@@ -111,8 +115,54 @@ export async function fulfillSatellitePurchase(input: {
   userId: string;
   tradeNo: string;
   storeId?: string | null;
+  externalUserId?: string | null;
+  paidAt?: string | null;
 }): Promise<{ ok: boolean; status: number; body: string; target: string }> {
   const { sku, userId, tradeNo } = input;
+
+  if (sku.product === "agua") {
+    const secret = process.env.AGUA_FULFILL_SECRET?.trim() || "";
+    if (!secret) {
+      console.error("[satellite-fulfill] fulfill_failed missing AGUA_FULFILL_SECRET");
+      return { ok: false, status: 503, body: "NO_AGUA_FULFILL_SECRET", target: "agua" };
+    }
+    const externalUserId = (input.externalUserId || "").trim();
+    if (!externalUserId) {
+      console.error("[satellite-fulfill] fulfill_failed missing externalUserId", tradeNo);
+      return { ok: false, status: 400, body: "missing_external_user", target: "agua" };
+    }
+    try {
+      const res = await fetch(`${AGUA_SITE_URL}/api/billing/fulfill`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${secret}`,
+        },
+        body: JSON.stringify({
+          externalUserId,
+          module: "agua",
+          plan: "pro",
+          months: 1,
+          orderId: tradeNo,
+          paidAt: input.paidAt || new Date().toISOString(),
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        console.error("[satellite-fulfill] failed", `${AGUA_SITE_URL}/api/billing/fulfill`, res.status, text.slice(0, 400));
+      }
+      return { ok: res.ok, status: res.status, body: text.slice(0, 800), target: "agua" };
+    } catch (error) {
+      console.error("[satellite-fulfill] network", `${AGUA_SITE_URL}/api/billing/fulfill`, error);
+      return {
+        ok: false,
+        status: 0,
+        body: error instanceof Error ? error.message : "network_error",
+        target: "agua",
+      };
+    }
+  }
 
   if (sku.product === "novashield") {
     try {

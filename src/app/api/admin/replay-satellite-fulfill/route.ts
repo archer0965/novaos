@@ -33,6 +33,7 @@ export async function POST(req: Request) {
     email?: string;
     tradeNo?: string;
     storeId?: string;
+    externalUserId?: string;
   };
 
   const product = (body.product || "").trim().toLowerCase();
@@ -59,7 +60,12 @@ export async function POST(req: Request) {
       .maybeSingle();
     userId = data?.id || "";
   }
-  if (!userId) {
+  const externalUserId = (body.externalUserId || "").trim();
+  if (product === "agua") {
+    if (!externalUserId) {
+      return NextResponse.json({ error: "externalUserId required" }, { status: 400 });
+    }
+  } else if (!userId) {
     return NextResponse.json(
       { error: "userId or email required" },
       { status: 400 },
@@ -68,9 +74,11 @@ export async function POST(req: Request) {
 
   const result = await fulfillSatellitePurchase({
     sku,
-    userId,
+    userId: product === "agua" ? externalUserId : userId,
     tradeNo: body.tradeNo || `replay-${Date.now()}`,
     storeId: body.storeId || null,
+    externalUserId: product === "agua" ? externalUserId : null,
+    paidAt: new Date().toISOString(),
   });
 
   return NextResponse.json({

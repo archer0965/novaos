@@ -180,6 +180,61 @@ export async function POST(request: Request) {
 
     if (catalog === "satellite" && parsedPlan.satellite) {
       const sku = parsedPlan.satellite;
+      if (sku.product === "agua") {
+        const paidAt = new Date().toISOString();
+        const tradeAmt = Number(params.TradeAmt || params.TotalAmount || "");
+        const { data: order } = await admin
+          .from("satellite_external_orders")
+          .select("external_user_id, amount, paid_at")
+          .eq("merchant_trade_no", tradeNo)
+          .maybeSingle();
+        const externalUserId = String(order?.external_user_id || "").trim();
+        const amountOk = Number.isFinite(tradeAmt) && tradeAmt === sku.amount && (!order || Number(order.amount) === sku.amount);
+        const fulfilled = !externalUserId || !amountOk
+          ? {
+              ok: false,
+              status: 400,
+              body: !externalUserId ? "missing_external_order" : "amount_mismatch",
+              target: "agua",
+            }
+          : await fulfillSatellitePurchase({
+              sku,
+              userId: externalUserId,
+              tradeNo,
+              externalUserId,
+              paidAt,
+            });
+        if (fulfilled.ok && tradeNo) {
+          await admin
+            .from("satellite_external_orders")
+            .update({ paid_at: order?.paid_at || paidAt })
+            .eq("merchant_trade_no", tradeNo);
+        }
+        await reportTelemetry({
+          source: "api/checkout/callback",
+          kind: fulfilled.ok ? "payment_success" : "payment_failure",
+          severity: fulfilled.ok ? "info" : "error",
+          message: fulfilled.ok
+            ? `satellite_fulfill_ok agua ${sku.plan}${order?.paid_at ? " replay" : ""}`
+            : `satellite_fulfill_failed agua ${fulfilled.status} ${fulfilled.body}`,
+          product: "agua",
+          userId: null,
+          meta: {
+            tradeNo,
+            amount: sku.amount,
+            tradeAmt,
+            target: fulfilled.target,
+            body: fulfilled.body.slice(0, 200),
+          },
+        });
+        if (!fulfilled.ok) {
+          console.error("[ecpay/callback] satellite fulfill failed", "agua", fulfilled.status, fulfilled.body);
+        }
+        return new NextResponse("1|OK", {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
       let firstSeen = true;
       if (tradeNo) {
         const { error: dedupeError } = await admin
