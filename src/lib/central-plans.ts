@@ -17,7 +17,8 @@ export type CentralProductId =
   | "dimension"
   | "subkeeper"
   | "novashift"
-  | "xuewubao";
+  | "xuewubao"
+  | "agua";
 
 export type CentralPlanRow = {
   product_id: CentralProductId;
@@ -40,6 +41,7 @@ export type CentralPlanRow = {
     | "novashield-site"
     | "novashift-site"
     | "xuewubao-site"
+    | "agua-site"
     | "local-free";
   notes?: string;
 };
@@ -438,6 +440,23 @@ const ALL_CENTRAL_PLANS: CentralPlanRow[] = [
     discount_rules: "無",
     product_status: "active",
     authority: "xuewubao-site",
+  },
+  {
+    product_id: "agua",
+    product_name: "阿卦",
+    product_url: "https://agua-weld.vercel.app",
+    plan_id: "pro",
+    plan_name: "Pro",
+    monthly_price: 99,
+    half_yearly_price: null,
+    yearly_price: null,
+    trial_days: 0,
+    usage_limits: { billing: "one-time-30-days" },
+    feature_list: ["LINE 命理", "Pro 每月延長 30 天"],
+    discount_rules: "無",
+    product_status: "active",
+    authority: "agua-site",
+    notes: "主站單次結帳 AG 訂單；到期日由阿卦端疊加",
   },
 ];
 

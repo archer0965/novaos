@@ -12,7 +12,7 @@ export default async function SatellitePayPage({
   searchParams: { plan?: string; next?: string };
 }) {
   const product = (params.product || "").toLowerCase();
-  if (!isSatelliteProductId(product)) {
+  if (!isSatelliteProductId(product) || product === "agua") {
     redirect("/dashboard/pass");
   }
 
