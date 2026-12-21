@@ -202,7 +202,7 @@ export function LandingPricing() {
 
           <div className="mt-8">
             <Link
-              href="/novashield/admin?shop=shop123#upgrade"
+              href="/novashield/admin#upgrade"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-amber-400 active:scale-[0.99]"
             >
               <span>立即升級專業版（綠界付款）</span>
