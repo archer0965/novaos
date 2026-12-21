@@ -16,7 +16,7 @@ export default async function SignupPage({
   const openMods = reliable.filter((s) => s.open);
   const signupHint =
     openMods.length > 0
-      ? `註冊不會扣早鳥名額；啟用子模組後才開始試用。目前仍有早鳥名額的模組：${openMods
+      ? `註冊不會扣早鳥名額；啟用功能模組後才開始試用。目前仍有早鳥名額的模組：${openMods
           .map(
             (s) =>
               `${NOVA_MODULES[s.moduleId].name} 剩餘 ${s.remaining}/${s.max}`
