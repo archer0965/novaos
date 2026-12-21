@@ -143,7 +143,7 @@ export default function NovaShieldHomePage() {
                 </Link>
 
                 <Link
-                  href="/novashield/admin?shop=shop123#upgrade"
+                  href="/novashield/admin#upgrade"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#F59E0B] bg-white px-7 py-4 text-sm font-extrabold text-[#0F172A] shadow-sm transition hover:bg-amber-50 active:scale-[0.99] sm:w-auto sm:text-base"
                 >
                   <Crown className="h-4 w-4 text-[#F59E0B]" />
