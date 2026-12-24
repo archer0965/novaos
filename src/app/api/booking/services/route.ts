@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       })
     ) {
       return NextResponse.json(
-        { error: "請先啟用拓脈預約子模組" },
+        { error: "請先啟用拓脈預約功能模組" },
         { status: 403 }
       );
     }

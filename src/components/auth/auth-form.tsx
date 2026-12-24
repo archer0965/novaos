@@ -156,7 +156,7 @@ export function AuthForm({
               : "一組 Email／密碼適用 NovaStore、訂閱管家等產品"}
           </p>
           {mode === "signup" && signupHint ? (
-            <p className="mt-3 rounded-md border border-accent/35 bg-accent/10 px-3 py-2 text-sm font-medium text-accent-foreground">
+            <p className="mt-3 rounded-md border border-accent/35 bg-accent/10 px-3 py-2 text-sm font-medium text-slate-900">
               {signupHint}
             </p>
           ) : null}

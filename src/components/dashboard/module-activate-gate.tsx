@@ -47,7 +47,7 @@ export function ModuleActivateGate({
       <p className="text-sm text-muted-foreground">
         {mod.emoji} {mod.name}
       </p>
-      <h1 className="mt-2 font-display text-2xl font-semibold">啟用子模組以開始試用</h1>
+      <h1 className="mt-2 font-display text-2xl font-semibold">啟用功能模組以開始試用</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         註冊 NovaOS 帳號不會扣除早鳥名額，也不會開始倒數試用。請點擊啟用後才寫入
         activated_at，並依資格開始試用天數。

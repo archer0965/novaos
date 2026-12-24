@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     const parsed = schema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success || !isNovaModuleId(parsed.data.moduleId)) {
-      return NextResponse.json({ error: "無效的子模組" }, { status: 400 });
+      return NextResponse.json({ error: "無效的功能模組" }, { status: 400 });
     }
     if (isRetiredModule(parsed.data.moduleId)) {
       return NextResponse.json(

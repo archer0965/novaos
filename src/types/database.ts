@@ -283,14 +283,14 @@ export const PRICING_CONFIG = {
     /** Default (一般資格) — actual days decided at module activation via TIER_META */
     durationDays: 14,
     description:
-      "註冊帳號不會開始試用；啟用子模組後才倒數（統一 14 天全功能）。以主站 pricing-tiers 為準。",
+      "註冊帳號不會開始試用；啟用功能模組後才倒數（統一 14 天全功能）。以主站 pricing-tiers 為準。",
   },
   /** @deprecated Use per-module early bird (module_activations, max 15 each) — trialDays must match TIER_META.early_bird (14) */
   signupEarlyBird: {
     maxUsers: 15,
     trialDays: 14,
-    label: "子模組早鳥優惠",
-    description: "各子模組前 15 名啟用者享 14 天試用與早鳥價",
+    label: "功能模組早鳥優惠",
+    description: "各功能模組前 15 名啟用者享 14 天試用與早鳥價",
   },
   /** Tier 3：特約店家（NovaStore & 拓脈預約連動） */
   earlyBird: {
@@ -362,7 +362,7 @@ export const PRICING_CONFIG = {
       name: "尚未訂閱",
       monthlyQuota: 5,
       isPopular: false,
-      blurb: "註冊後請啟用子模組開始試用",
+      blurb: "註冊後請啟用功能模組開始試用",
       features: [
         "帳號內建訂閱中控；個人訂閱開銷請用「訂閱管家」",
         "註冊不扣早鳥名額、不開始試用倒數",

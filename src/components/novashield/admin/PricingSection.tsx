@@ -239,7 +239,7 @@ export function PricingSection({
               </button>
             ) : (
               <Link
-                href="/novashield/admin?shop=shop123#upgrade"
+                href="/novashield/admin#upgrade"
                 className="block w-full rounded-xl bg-amber-500 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-amber-600"
               >
                 前往綠界付費升級

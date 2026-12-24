@@ -208,7 +208,7 @@ export default async function PassPage({
       </section>
 
       <section className="rounded-2xl border px-4 py-3 text-sm">
-        <p className="font-medium">各子模組早鳥名額（啟用時才佔用）</p>
+        <p className="font-medium">各功能模組早鳥名額（啟用時才佔用）</p>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {earlyStatuses.map((s) => (
             <li key={s.moduleId} className="text-muted-foreground">

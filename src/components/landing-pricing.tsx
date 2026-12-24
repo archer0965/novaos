@@ -34,7 +34,7 @@ export function LandingPricing() {
           NovaOS 方案與折扣階梯
         </h2>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          註冊不會開始試用；啟用子模組後才佔用該模組早鳥名額（各 15 名）。應付金額＝週期原價 ×
+          註冊不會開始試用；啟用功能模組後才佔用該模組早鳥名額（各 15 名）。應付金額＝週期原價 ×
           資格折扣 − 推薦碼首月 $
           {REFERRAL_CONFIG.refereeFirstDiscount}。
         </p>
